@@ -80,7 +80,7 @@ echo "Rendering from geotiff-to-wavetable $VERSION into $LIBRARY"
 fetch() { # fetch URL FILE: download into the cache once
     [[ -s "$CACHE/$2" ]] && return 0
     echo "Downloading $2..."
-    curl -fL --retry 3 -C - -o "$CACHE/$2.part" "$1" && mv "$CACHE/$2.part" "$CACHE/$2"
+    curl -fsSL --retry 3 -C - -o "$CACHE/$2.part" "$1" && mv "$CACHE/$2.part" "$CACHE/$2"
 }
 
 mckenzie_crop() { # The recipe in docs/manual-validation.md ("The McKenzie crop")
@@ -184,7 +184,8 @@ fi
 
 echo
 echo "Tables in $LIBRARY written by this run (geotiff-to-wavetable $VERSION):"
-find "$LIBRARY" -maxdepth 1 -name '*.wt' -newer "$marker" -exec stat -f '  %Sm  %N' -t '%Y-%m-%d %H:%M' {} + \
+# -H: the Bitwig library is often a symlink (into Google Drive, on mac01), which find otherwise doesn't enter.
+find -H "$LIBRARY" -maxdepth 1 -name '*.wt' -newer "$marker" -exec stat -f '  %Sm  %N' -t '%Y-%m-%d %H:%M' {} + \
     | sed "s|$LIBRARY/||" | sort -k3
 if [[ ${#failed[@]} -gt 0 ]]; then
     echo
