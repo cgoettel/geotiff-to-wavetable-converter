@@ -899,3 +899,72 @@ def test_percentile_options_reach_the_loader(
         run_cli(monkeypatch, tmp_path, str(source), *options)
 
     assert calls == [(surface, *expected)]
+
+
+# --- Plain-language errors ---------------------------------------------------------------------
+# The people running the command are mostly musicians, so every failure is one sentence, never a traceback.
+
+
+def exit_message(monkeypatch: pytest.MonkeyPatch, cwd: Path, *argv: str) -> str:
+    """Run the command expecting it to exit with an error, and return the message it exits with."""
+    with pytest.raises(SystemExit) as exc_info:
+        run_cli(monkeypatch, cwd, *argv)
+    assert isinstance(exc_info.value.code, str)
+    return exc_info.value.code
+
+
+def test_missing_input_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert exit_message(monkeypatch, tmp_path, "nowhere.tif").startswith("ERROR: Can't find nowhere.tif.")
+
+
+def test_folder_input_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "scans").mkdir()
+    assert "is a folder" in exit_message(monkeypatch, tmp_path, "scans")
+
+
+@pytest.mark.parametrize("name", ["photo.heic", "photo.HEIF", "scan.pdf"])
+def test_unsupported_photo_formats_suggest_converting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    (tmp_path / name).write_bytes(b"not really an image")
+    message = exit_message(monkeypatch, tmp_path, name)
+    assert "convert it first" in message or "export the page" in message
+    assert "magick" in message
+
+
+@pytest.mark.parametrize("name", ["notes.txt", "broken.tif", "broken.laz"])
+def test_unreadable_input_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    (tmp_path / name).write_text("just some text")
+    assert exit_message(monkeypatch, tmp_path, name).startswith(f"ERROR: Can't read {name}.")
+
+
+def test_unwritable_output_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    message = exit_message(monkeypatch, tmp_path, str(source), "-o", "no-such-folder/out.wt")
+    assert message.startswith("ERROR: Can't write no-such-folder/out.wt")
+    assert "folder exists" in message
+
+
+def test_unexpected_failure_asks_for_debug_without_a_traceback(tmp_path: Path) -> None:
+    """A bug still ends in one readable message, pointing at --debug and the issue tracker."""
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    # Break the converter from inside the subprocess, so the failure is truly unexpected.
+    script = (
+        "import sys, geotiff_to_wavetable.cli as cli\n"
+        "def broken(*args, **kwargs): raise RuntimeError('boom')\n"
+        "cli.array_to_wavetable = broken\n"
+        "sys.argv = ['geotiff-to-wavetable', *sys.argv[1:]]\n"
+        "cli.main()\n"
+    )
+    for extra, traceback_expected in (([], False), (["--debug"], True)):
+        result = subprocess.run(
+            [sys.executable, "-c", script, str(source), *extra],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert "Something unexpected went wrong: boom" in result.stderr
+        assert "--debug" in result.stderr
+        assert ("Traceback" in result.stderr) is traceback_expected
