@@ -5,14 +5,16 @@
 # config keeps only the language-specific toolchain, which the CI test job runs
 # on every merge request and push to main.
 repos:
-    - repo: https://github.com/pre-commit/mirrors-mypy
-      rev: v2.4.1
+    # mypy runs from uv.lock in the project environment, not in an isolated hook environment, so it type-checks
+    # against the real numpy, rasterio, and laspy instead of treating them as Any. Settings live in pyproject.toml.
+    - repo: local
       hooks:
           - id: mypy
-            args: [--strict, --ignore-missing-imports]
-            # The hook runs in an isolated env; without pytest's stubs, strict mode
-            # rejects @pytest.mark.parametrize as an untyped decorator.
-            additional_dependencies: [pytest]
+            name: mypy
+            entry: uv run --extra test mypy src tests
+            language: system
+            pass_filenames: false
+            types: [python]
     - repo: https://github.com/astral-sh/ruff-pre-commit
       rev: v0.17.7
       hooks:
