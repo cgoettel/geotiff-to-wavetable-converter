@@ -171,6 +171,29 @@ There are tags from `v0.2.0` through `v1.1.0` but no GitLab releases, so the pro
 - **Confidence:** high. This one is partly taste.
 - **Recommendation:** backlog. **Fleet-wide:** no.
 
+### Verdicts (December 12, 2026)
+
+Every proposal above was filed:
+
+| Proposal                         | Issue                                                                                                                                                                                    |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| README links on PyPI             | #42 "Make the README's links work on PyPI" (fix: absolute links to `main` on GitLab)                                                                                                     |
+| Fill gaps at the working size    | #43 "Fill gaps at the size the wavetable needs, not the size of the source" (Present: needs a listening check)                                                                           |
+| CI's weaker type check           | #44 "Type-check in CI against the real packages, not pre-commit's isolated mypy"                                                                                                         |
+| `.python-version`                | #45 "Commit .python-version so development uses Python 3.15"                                                                                                                             |
+| Rust toolchain in CI             | #46 "Drop the Rust toolchain from CI now that lazrs ships Python 3.15 wheels"                                                                                                            |
+| Test every supported Python      | #47 "Test every supported Python, 3.11 through 3.15, in CI"                                                                                                                              |
+| Validation-set script            | #48 "Add a script that renders the Bitwig validation set"                                                                                                                                |
+| `GITHUB_DEPLOY_KEY`              | #49 "Protect the GITHUB_DEPLOY_KEY CI variable"                                                                                                                                          |
+| `CLAUDE.md` and the output style | #50 "Add a CLAUDE.md and stop committing a personal output style"                                                                                                                        |
+| Developer docs                   | #51 "Bring CONTRIBUTING up to date with uv and delete the Makefile"                                                                                                                      |
+| `ROADMAP.md`                     | #52 "Move the roadmap from the README to ROADMAP.md"                                                                                                                                     |
+| End-of-life minimum Python       | #53 "Check for an end-of-life minimum Python during Renovate sessions" (changed: a script that `/renovate` sessions run, not a scheduled pipeline, since Renovate only runs in sessions) |
+| GitLab releases                  | #54 "Publish a GitLab release for each version tag"                                                                                                                                      |
+| Library functions exiting        | #55 "Raise exceptions instead of exiting from library functions"                                                                                                                         |
+
+The drops below stand, except protecting version tags, which is still under discussion.
+
 ### Considered and dropped
 
 - **Make matplotlib optional** (only `-v` uses it): an install extra is exactly the kind of thing a non-developer gets wrong. Drop.
