@@ -4,7 +4,6 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 ## Agent-ready
 
-- [Raise exceptions instead of exiting from library functions](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/55) (#55)
 - [Publish a GitLab release for each version tag](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/54) (#54)
 - [Add a script that renders the Bitwig validation set](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/48) (#48): one command per release.
 

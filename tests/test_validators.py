@@ -33,33 +33,33 @@ def test_validate_wave_size_invalid_greater_than_4096() -> None:
 def test_is_band_in_band_within_range_returns_none() -> None:
     dataset = MagicMock()
     dataset.count = 3
-    # A band within range returns normally (no SystemExit raised).
+    # A band within range returns normally (no ValueError raised).
     is_band_in_band(dataset, user_specified_band=2)
 
 
-def test_is_band_in_band_exceeds_count_exits_with_singular_band() -> None:
+def test_is_band_in_band_exceeds_count_raises_with_singular_band() -> None:
     dataset = MagicMock()
     dataset.count = 1
-    with pytest.raises(SystemExit) as exc_info:
+    with pytest.raises(ValueError) as exc_info:
         is_band_in_band(dataset, user_specified_band=5)
     message = str(exc_info.value)
     assert "1 band." in message
     assert "1 bands" not in message
 
 
-def test_is_band_in_band_exceeds_count_exits_with_plural_bands() -> None:
+def test_is_band_in_band_exceeds_count_raises_with_plural_bands() -> None:
     dataset = MagicMock()
     dataset.count = 3
-    with pytest.raises(SystemExit) as exc_info:
+    with pytest.raises(ValueError) as exc_info:
         is_band_in_band(dataset, user_specified_band=5)
     assert "3 bands" in str(exc_info.value)
 
 
 @pytest.mark.parametrize("band", [0, -1])
-def test_is_band_in_band_below_one_exits(band: int) -> None:
+def test_is_band_in_band_below_one_raises(band: int) -> None:
     dataset = MagicMock()
     dataset.count = 3
-    with pytest.raises(SystemExit) as exc_info:
+    with pytest.raises(ValueError) as exc_info:
         is_band_in_band(dataset, user_specified_band=band)
     assert "numbered from 1" in str(exc_info.value)
 

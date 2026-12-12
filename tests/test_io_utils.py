@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from geotiff_to_wavetable.cli import formats_argument, output_paths
-from geotiff_to_wavetable.io_utils import write_wav_file
+from geotiff_to_wavetable.io_utils import write_wav_file, write_wt_file
 
 
 def test_write_wav_file_round_trips_frames(tmp_path: Path) -> None:
@@ -52,3 +52,12 @@ def test_formats_argument_normalizes(value: str, expected: tuple[str, ...]) -> N
 )
 def test_output_paths(output_file: str | None, formats: tuple[str, ...], expected: dict[str, str]) -> None:
     assert output_paths("maps/v1.2/dem.tif", output_file, formats) == expected
+
+
+@pytest.mark.parametrize("wave_size", [0, 3, 8192])
+def test_write_wt_file_rejects_invalid_wave_size_without_writing(tmp_path: Path, wave_size: int) -> None:
+    """A library caller gets an exception, not a program exit, and no empty .wt is left behind."""
+    output = tmp_path / "bad.wt"
+    with pytest.raises(ValueError, match="power of 2"):
+        write_wt_file(str(output), [b""], wave_size, 1)
+    assert not output.exists()

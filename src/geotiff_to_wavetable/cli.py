@@ -129,7 +129,10 @@ def read_raster(args: argparse.Namespace) -> list[Table]:
         )
     # -b, --band. If the provided band is out-of-band, print an error message and exit.
     if args.band is not None:
-        is_band_in_band(src, args.band)
+        try:
+            is_band_in_band(src, args.band)
+        except ValueError as error:
+            raise FriendlyError(str(error)) from error
     # -i, --info
     if args.info:
         display_info(src)
@@ -444,6 +447,8 @@ def run(args: argparse.Namespace) -> None:
                     f"Can't write {path}: {error.strerror or error}. "
                     "Check that the folder exists and you can save there."
                 ) from error
+            except ValueError as error:
+                raise FriendlyError(str(error)) from error
         written += 1
     if written == 0:
         sys.exit("ERROR: None of the surfaces could be converted; see the warnings above.")
