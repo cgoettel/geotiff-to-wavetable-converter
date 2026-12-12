@@ -1,7 +1,6 @@
 """I/O utility functions."""
 
 import logging
-import sys
 import wave
 
 import laspy
@@ -102,20 +101,18 @@ def write_wt_file(output_file: str, samples: list[bytes], wave_size: int, wave_c
         wave_size: the size of each wave in the wavetable
         wave_count: the number of waves in the wavetable
 
-    Returns:
-        None
+    Raises:
+        ValueError: if the wave size isn't a power of 2 between 2 and 4096. Checked before the file is opened, so a
+            bad call leaves no empty `.wt` behind.
     """
+    # The wave size must be between 2-4096 (as a power of 2)
+    if not validate_wave_size(wave_size):
+        logger.debug(f"Refusing to write {output_file}: invalid wave size {wave_size}.")
+        raise ValueError(f"The data has a wave size of {wave_size},{wave_count}. Must be a power of 2 between 2-4096.")
     with open(output_file, "wb") as out_file:
         # Big endian. Everything following is little endian.
         out_file.write(b"vawt")
-
-        # The wave size must be between 2-4096 (as a power of 2)
-        if validate_wave_size(wave_size):
-            out_file.write(wave_size.to_bytes(4, byteorder="little"))
-        else:
-            sys.exit(
-                f"ERROR: The data has a wave size of {wave_size},{wave_count}. Must be a power of 2 between 2-4096."
-            )
+        out_file.write(wave_size.to_bytes(4, byteorder="little"))
         # The wave count must be between 1-512
         out_file.write(wave_count.to_bytes(2, byteorder="little"))
         # Flags (see https://github.com/surge-synthesizer/surge/blob/main/resources/data/wavetables/WT%20fileformat.txt)

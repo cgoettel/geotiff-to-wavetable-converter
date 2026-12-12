@@ -4,6 +4,14 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- For anyone using the package from their own Python code: `is_band_in_band` and `write_wt_file` raise `ValueError` on bad input instead of ending the whole program, and `write_wt_file` no longer leaves an empty `.wt` behind when it refuses. The command's messages and exit codes are unchanged (#55).
+
+### Fixed
+
+- The links to the license, contributing guide, and changelog on the PyPI page work: they pointed at pypi.org, where those files don't exist (#42).
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
