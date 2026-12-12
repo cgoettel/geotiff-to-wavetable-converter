@@ -14,15 +14,39 @@ If you'd like to help or if you've noticed some issues, please see the [CONTRIBU
 
 ## Installation
 
-The tool is on [PyPI](https://pypi.org/project/geotiff-to-wavetable/) and needs Python 3.11 or newer. Install it as a standalone command with [uv](https://docs.astral.sh/uv/):
+You don't need to know Python, or have it installed. One tool, [uv](https://docs.astral.sh/uv/), fetches everything else for you.
 
-```bash
-uv tool install geotiff-to-wavetable
-```
+1. **Open a terminal.** On a Mac, that's the Terminal app (in Applications → Utilities). On Windows, it's PowerShell (search for it in the Start menu).
 
-Or with [pipx](https://pipx.pypa.io/): `pipx install geotiff-to-wavetable`. Either one puts `geotiff-to-wavetable` on your path in its own environment, so its dependencies don't touch anything else. Check that it worked with `geotiff-to-wavetable -h`.
+2. **Install uv** by pasting this line and pressing Enter.
 
-To upgrade later, run `uv tool upgrade geotiff-to-wavetable`. To try changes that haven't been released yet, install straight from the repository:
+   On a Mac or Linux:
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   On Windows:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+   Then close the terminal and open a new one, so it finds uv.
+
+3. **Install the tool:**
+
+   ```bash
+   uv tool install geotiff-to-wavetable
+   ```
+
+   uv downloads a suitable Python (3.11 or newer) if you don't have one, and keeps it separate from everything else on your computer.
+
+4. **Check that it worked:** `geotiff-to-wavetable -h` prints the list of options.
+
+To upgrade later, run `uv tool upgrade geotiff-to-wavetable`. The [changelog](CHANGELOG.md) says what changed in each version.
+
+If you already use [pipx](https://pipx.pypa.io/), `pipx install geotiff-to-wavetable` works too. To try changes that haven't been released yet, install straight from the repository:
 
 ```bash
 uv tool install --force git+https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter

@@ -4,7 +4,12 @@ Settled decisions about what this tool is for and how it's run. Before proposing
 
 ## Who it's for
 
-The public surface is the `geotiff-to-wavetable` command, installed from PyPI. The people running it are musicians, most of them not developers, so the command is held to a kinder standard than the Python library. (What that standard requires is still being settled in [handover.md](handover.md), question 3.)
+The public surface is the `geotiff-to-wavetable` command, installed from PyPI. The people running it are musicians, most of them not developers, so the command is held to a kinder standard than the Python library:
+
+- **No tracebacks, ever.** Every failure the user can fix prints one plain sentence that says what to do next. Anything unexpected says to run again with `--debug` (which shows the traceback) and where to report it.
+- **Installation needs no Python knowledge.** The README starts from opening a terminal; uv fetches Python itself.
+- **Semantic versioning covers the command first:** its flags, their defaults, and the names of the files it writes. A change to the library alone never forces a major version.
+- **Changelog entries are written for musicians,** leading with what you'll hear or type differently.
 
 The library (everything in `__all__`) is incidental. Anyone using it as a library can read a changelog and pin a version.
 
@@ -13,6 +18,10 @@ The library (everything in `__all__`) is incidental. Anyone using it as a librar
 Any image is a sound source, not only elevation data. The main use beyond terrain is photos of surfaces and textures (walls, bark, brick, posters) taken on a phone and turned into WAVs for a hardware sampler such as the Dirtywave M8. A handheld wand scanner, which captures long strips of fine texture that pair with `-c`/`--columns`, is the likely upgrade if phone photos prove too coarse.
 
 Features that serve that use come first: likely candidates are perspective correction, cropping, and contrast stretching before conversion.
+
+## Versions
+
+Since 1.0.0 (December 2026), the command is the public API in the semantic-versioning sense: removing or renaming a flag, changing a default, or changing how output files are named is a major version. 1.0.0 doesn't mean "finished"; under semantic versioning it means the public API is declared, where 0.x allowed anything to change at any time.
 
 ## Releases
 

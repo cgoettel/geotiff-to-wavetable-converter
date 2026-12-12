@@ -11,6 +11,7 @@ import laspy
 import numpy as np
 import numpy.typing as npt
 import rasterio
+import rasterio.errors
 from rasterio.errors import NotGeoreferencedWarning
 
 from geotiff_to_wavetable.converter import FILLS, array_to_wavetable
@@ -286,8 +287,8 @@ def main() -> None:
         "--visualize",
         action="store_true",
         help=(
-            "Displays a visualization of the provided raster in an external viewer."
-            "This is a helpful first step to make check your. See also -b/--band and -i/--info."
+            "Displays a visualization of the provided raster in an external viewer. "
+            "This is a helpful first step to check that it holds what you expect. See also -b/--band and -i/--info."
         ),
     )
 
@@ -351,8 +352,63 @@ def main() -> None:
     args: argparse.Namespace = parser.parse_args()
     configure_logging(args.verbose, args.debug)
 
+    # The people running this are mostly musicians, not developers, so no failure ends in a traceback
+    # (docs/product-decisions.md). Expected ones get a plain sentence saying what to do next; anything else asks for
+    # --debug, which logs the full traceback, and a report.
+    try:
+        run(args)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except FriendlyError as error:
+        sys.exit(f"ERROR: {error}")
+    except Exception as error:
+        logger.debug("Unexpected failure:", exc_info=True)
+        sys.exit(
+            f"ERROR: Something unexpected went wrong: {error}\n"
+            "Run the same command again with --debug for the details, and please report it at "
+            f"{ISSUES_URL}"
+        )
+
+
+ISSUES_URL = "https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/issues"
+
+# What the tool can't open, with how to get it into a format it can, by extension. {name} and {stem} are the file's.
+CONVERT_FIRST = {
+    ".heic": "it's an iPhone photo (HEIC); convert it first, for example with `magick {name} {stem}.png`",
+    ".heif": "it's an iPhone photo (HEIF); convert it first, for example with `magick {name} {stem}.png`",
+    ".pdf": "it's a PDF; export the page as an image first, for example with `magick -density 300 {name} {stem}.png`",
+}
+
+
+class FriendlyError(Exception):
+    """A failure the user can fix, with a message that says how. main() prints it without a traceback."""
+
+
+def open_input(input_file: str) -> None:
+    """Fail early, in plain words, when the input is missing or in a format the tool can't read."""
+    path = Path(input_file)
+    if not path.exists():
+        raise FriendlyError(f"Can't find {input_file}. Check the file name and the folder you're running this from.")
+    if path.is_dir():
+        raise FriendlyError(f"{input_file} is a folder. Give the path to a file inside it.")
+    hint = CONVERT_FIRST.get(path.suffix.lower())
+    if hint:
+        raise FriendlyError(f"Can't read {input_file}: {hint.format(name=path.name, stem=path.stem)}.")
+
+
+def run(args: argparse.Namespace) -> None:
+    """Convert the input as the parsed arguments ask, raising FriendlyError for problems the user can fix."""
+    open_input(args.input_file)
+
     # Read the input once, handling the options that stop before converting (-i, -v). argparse handles -h on its own.
-    tables = read_point_cloud(args) if is_point_cloud(args.input_file) else read_raster(args)
+    try:
+        tables = read_point_cloud(args) if is_point_cloud(args.input_file) else read_raster(args)
+    except (rasterio.errors.RasterioIOError, laspy.errors.LaspyException) as error:
+        logger.debug(f"Reader error: {error}")
+        raise FriendlyError(
+            f"Can't read {args.input_file}. It isn't an image, GeoTIFF, or LAS/LAZ point cloud this tool recognizes, "
+            "or the file is damaged."
+        ) from error
 
     # -o, --output-file and -f, --format: one output path per requested format (see output_paths), with each table's
     # label added when there are several.
@@ -381,7 +437,13 @@ def main() -> None:
             logger.warning(f"Skipping {label}: {error}")
             continue
         for fmt, path in paths.items():
-            writers[fmt](path, samples, wave_size, wave_count)
+            try:
+                writers[fmt](path, samples, wave_size, wave_count)
+            except OSError as error:
+                raise FriendlyError(
+                    f"Can't write {path}: {error.strerror or error}. "
+                    "Check that the folder exists and you can save there."
+                ) from error
         written += 1
     if written == 0:
         sys.exit("ERROR: None of the surfaces could be converted; see the warnings above.")
