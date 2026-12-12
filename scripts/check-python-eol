@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Is the oldest Python this package supports past its end of life?
+#
+# Reads the floor from requires-python in pyproject.toml (">=3.11" -> 3.11), asks endoflife.date when that
+# Python cycle ends, and exits non-zero once it has. Run at the end of every /renovate session for this
+# repository: Renovate bumps dependencies up, but nothing else notices that the floor has expired. When it
+# fails, raise the floor the way #39 "Raise the minimum Python to 3.11" did.
+#
+# Usage: scripts/check-python-eol [path/to/pyproject.toml]
+set -euo pipefail
+
+pyproject="${1:-$(dirname "$0")/../pyproject.toml}"
+
+floor=$(sed -nE 's/^requires-python *= *">= *([0-9]+\.[0-9]+).*"/\1/p' "$pyproject")
+if [[ -z "$floor" ]]; then
+    echo "check-python-eol: no requires-python = \">=X.Y\" in $pyproject" >&2
+    exit 2
+fi
+
+eol=$(curl -fsS --max-time 20 "https://endoflife.date/api/python/$floor.json" | jq -r '.eol')
+if [[ ! "$eol" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+    echo "check-python-eol: endoflife.date gave no end-of-life date for Python $floor (got: $eol)" >&2
+    exit 2
+fi
+
+today=$(date +%F)
+if [[ "$today" > "$eol" || "$today" == "$eol" ]]; then
+    echo "Python $floor, the oldest this package supports, reached end of life on $eol: raise requires-python."
+    exit 1
+fi
+echo "Python $floor, the oldest this package supports, reaches end of life on $eol."

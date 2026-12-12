@@ -6,7 +6,6 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 - [Type-check in CI against the real packages, not pre-commit's isolated mypy](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/44) (#44): run the locked mypy in the project environment.
 - [Bring CONTRIBUTING up to date with uv and delete the Makefile](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/51) (#51)
-- [Check for an end-of-life minimum Python during Renovate sessions](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/53) (#53)
 - [Raise exceptions instead of exiting from library functions](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/55) (#55)
 - [Publish a GitLab release for each version tag](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/54) (#54)
 - [Add a script that renders the Bitwig validation set](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/48) (#48): one command per release.
