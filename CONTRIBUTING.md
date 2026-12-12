@@ -176,6 +176,8 @@ Release only when the package changes. A change outside `src/` (the examples, th
    git push origin "v$(uv version --short)"
    ```
 
+   `v*` tags are protected: only a Maintainer can push one, and once pushed it can't be moved or deleted, so git always matches what PyPI holds. A wrong tag is fixed with the next patch version, never by re-tagging.
+
 3. Watch the tag's pipeline, then confirm the release at <https://pypi.org/project/geotiff-to-wavetable/>.
 
 4. Render the Bitwig validation set from the released package and listen to it ([docs/manual-validation.md](docs/manual-validation.md#the-bitwig-validation-set)).
@@ -199,11 +201,12 @@ On PyPI, open **geotiff-to-wavetable → Manage → Publishing → Add a new pub
 
 Everything this repository depends on, as of December 2026. Nothing here expires on a schedule.
 
-| What              | Where it lives                                                                                                                  | Used by                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| PyPI publishing   | No secret: a trusted publisher on PyPI, scoped to the `pypi` environment (see above)                                            | `publish_to_pypi`                               |
-| GitHub mirror key | `GITHUB_DEPLOY_KEY`, a File-type CI/CD variable here; its public half is the `gitlab-ci-push` write deploy key on GitHub        | `mirror_to_github` (from smart-home's template) |
-| CI runner token   | The `glrt-` token in smart-home's sops-encrypted `kubernetes/geotiff-to-wavetable-converter-runner/` secret                     | The project runner on deskf02                   |
-| Renovate          | Fleet-wide GitLab and GitHub tokens in smart-home (`Secret/renovate-token`); rotation is in smart-home's `docs/renovate-bot.md` | The Renovate bot                                |
+| What              | Where it lives                                                                                                                                                                  | Used by                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| PyPI publishing   | No secret: a trusted publisher on PyPI, scoped to the `pypi` environment (see above)                                                                                            | `publish_to_pypi`                               |
+| GitHub mirror key | `GITHUB_DEPLOY_KEY`, a protected File-type CI/CD variable here, so only `main` and version tags can read it; its public half is the `gitlab-ci-push` write deploy key on GitHub | `mirror_to_github` (from smart-home's template) |
+| Version tags      | `v*` is a protected tag: only Maintainers create one, and no push can move or delete it                                                                                         | `publish_to_pypi`                               |
+| CI runner token   | The `glrt-` token in smart-home's sops-encrypted `kubernetes/geotiff-to-wavetable-converter-runner/` secret                                                                     | The project runner on deskf02                   |
+| Renovate          | Fleet-wide GitLab and GitHub tokens in smart-home (`Secret/renovate-token`); rotation is in smart-home's `docs/renovate-bot.md`                                                 | The Renovate bot                                |
 
 There are no project access tokens, deploy tokens, webhooks, pipeline triggers, or push mirrors. To rotate the GitHub mirror key, generate a new SSH key pair, add the public half as a write-enabled deploy key on the GitHub repository, replace `GITHUB_DEPLOY_KEY` with the private half, confirm the next `main` pipeline's `mirror_to_github` job passes, then delete the old deploy key on GitHub.
