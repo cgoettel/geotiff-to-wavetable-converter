@@ -12,6 +12,8 @@ I've never worked with GeoTIFF and my wavetable experience is limited. Huge shou
 
 If you'd like to help or if you've noticed some issues, please see the [CONTRIBUTING guide](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/blob/main/CONTRIBUTING.md) for information about how to go forward.
 
+> **Where this project lives:** the code, issues, and releases are on GitLab, at [gitlab.com/colby.goettel/geotiff-to-wavetable-converter](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter). [GitHub](https://github.com/cgoettel/geotiff-to-wavetable-converter) has a read-only copy, so if you found it there, the gitlab.com links on this page lead to the project's real home. Report problems on GitLab.
+
 ## Installation
 
 You don't need to know Python, or have it installed. One tool, [uv](https://docs.astral.sh/uv/), fetches everything else for you.
