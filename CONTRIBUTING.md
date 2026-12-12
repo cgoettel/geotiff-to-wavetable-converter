@@ -160,6 +160,8 @@ rm -rf test-geotiff-env
 
 Releases publish automatically from GitLab CI. Pushing a version tag runs the `publish_to_pypi` job, which checks that the tag matches the version in `pyproject.toml`, runs the tests, builds, and uploads. There's no API token to manage: PyPI trusts this repository's CI through a [trusted publisher](https://docs.pypi.org/trusted-publishers/).
 
+Release only when the package changes. A change outside `src/` (the examples, the docs, CI) waits for the next release, since PyPI users wouldn't get it anyway.
+
 1. Bump the version and add a section to `CHANGELOG.md`:
 
    ```bash
@@ -176,9 +178,13 @@ Releases publish automatically from GitLab CI. Pushing a version tag runs the `p
 
 3. Watch the tag's pipeline, then confirm the release at <https://pypi.org/project/geotiff-to-wavetable/>.
 
+4. Render the Bitwig validation set from the released package and listen to it ([docs/manual-validation.md](docs/manual-validation.md#the-bitwig-validation-set)).
+
 PyPI never lets a version number be reused, even after a release is deleted, so fix a bad release by publishing the next patch version.
 
 #### One-time setup: the trusted publisher
+
+The PyPI project has one owner, Colby, and no other maintainers.
 
 On PyPI, open **geotiff-to-wavetable → Manage → Publishing → Add a new publisher → GitLab** and enter:
 
@@ -188,3 +194,16 @@ On PyPI, open **geotiff-to-wavetable → Manage → Publishing → Add a new pub
 | Project name                 | `geotiff-to-wavetable-converter` |
 | Top-level pipeline file path | `.gitlab-ci.yml`                 |
 | Environment name             | `pypi`                           |
+
+## Accounts and secrets
+
+Everything this repository depends on, as of December 2026. Nothing here expires on a schedule.
+
+| What              | Where it lives                                                                                                                  | Used by                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| PyPI publishing   | No secret: a trusted publisher on PyPI, scoped to the `pypi` environment (see above)                                            | `publish_to_pypi`                               |
+| GitHub mirror key | `GITHUB_DEPLOY_KEY`, a File-type CI/CD variable here; its public half is the `gitlab-ci-push` write deploy key on GitHub        | `mirror_to_github` (from smart-home's template) |
+| CI runner token   | The `glrt-` token in smart-home's sops-encrypted `kubernetes/geotiff-to-wavetable-converter-runner/` secret                     | The project runner on deskf02                   |
+| Renovate          | Fleet-wide GitLab and GitHub tokens in smart-home (`Secret/renovate-token`); rotation is in smart-home's `docs/renovate-bot.md` | The Renovate bot                                |
+
+There are no project access tokens, deploy tokens, webhooks, pipeline triggers, or push mirrors. To rotate the GitHub mirror key, generate a new SSH key pair, add the public half as a write-enabled deploy key on the GitHub repository, replace `GITHUB_DEPLOY_KEY` with the private half, confirm the next `main` pipeline's `mirror_to_github` job passes, then delete the old deploy key on GitHub.
