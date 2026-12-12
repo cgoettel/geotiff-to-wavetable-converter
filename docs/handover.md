@@ -33,7 +33,149 @@ Found during research. The answers are known, so they're written down here rathe
 
 ## Part (b): what I'd do differently
 
-Not started. Candidates noted so far:
+Written December 12, 2026, after reading every settled decision in [product-decisions.md](product-decisions.md). None of these reopens one. Ranked by payoff over effort, highest first. Each says what changes and why, how big it is, how sure I am, and whether it applies to the sibling repositories too.
 
-- **Test every supported Python** (3.11 through 3.15) with a `parallel: matrix:`, and have Renovate track the oldest supported version, dropping it at Python's end of life (answer 5). A Python-versions badge becomes honest once this lands.
-- **Protect `GITHUB_DEPLOY_KEY`.** It's unprotected, so a job on any branch can read it; smart-home's mirror template says it should be protected.
+### Make the README's links work on PyPI
+
+`README.md:5`, `:13`, and `:47` link to `LICENSE`, `CONTRIBUTING.md`, and `CHANGELOG.md` by relative path. PyPI stores the README as is (its JSON for 1.1.0 still holds `](CONTRIBUTING.md)`) and resolves those links against pypi.org, where they 404. PyPI is where the non-developer audience lands first, and the install steps send them to the changelog.
+
+- **Change:** absolute GitLab URLs for every link out of the README.
+- **Effort:** small. **Payoff:** high for the audience the product decisions name.
+- **Confidence:** high. A PyPI-side relative-link base would change my mind; I know of none.
+- **Recommendation:** file it. **Fleet-wide:** yes, for every repository published to PyPI.
+
+### Fill gaps at the size the wavetable needs, not the size of the source
+
+`converter.py:38` gives GDAL's gap filling a search reach of the whole grid, at full resolution. A coastal SRTM tile (3601 × 3601, half ocean) takes 41 seconds to fill on this MacBook, measured with a synthetic tile, and the README sends people to SRTM first. 1.1.0's reduced read only starts above 8192 × 8192 (`loaders.py:53`), so ordinary tiles still pay it. The wavetable keeps at most 512 × 4096 samples, so filling 13 million cells to throw most of them away is waste.
+
+- **Change:** when a raster has gaps, reduce it to the working size first (averaging only real data, as 1.1.0's reduced read does), then fill.
+- **Effort:** medium: gappy inputs come out slightly different, so it needs a listening check against the current release.
+- **Payoff:** high: the first-recommended source turns from "is it frozen?" into seconds.
+- **Confidence:** medium-high. If the listening check heard a difference, I'd lower the reduced-read limit instead.
+- **Recommendation:** file it. **Fleet-wide:** no.
+
+### CI's type check is weaker than the local one
+
+`.pre-commit-config.yaml:8–15` runs mypy in pre-commit's isolated environment, which holds only mypy and pytest. numpy, rasterio, and laspy aren't installed there, and `--ignore-missing-imports` turns them into `Any`, so array types go unchecked. CI runs only that hook (`.gitlab-ci.yml:63`). `uv run mypy src/ tests/` checks against the real packages but runs only when someone remembers to.
+
+- **Change:** have the hook run the locked mypy in the project environment (a `language: system` hook that calls `uv run mypy src tests`), so local commits and CI check the same thing.
+- **Effort:** small. **Payoff:** medium.
+- **Confidence:** high: none of the cached mypy hook environments contains numpy.
+- **Recommendation:** file it. **Fleet-wide:** likely. Every Python repository using `mirrors-mypy` with typed dependencies has the same gap; the fix belongs in the `python-dev` skill.
+
+### Commit `.python-version`
+
+`.gitignore:3` ignores `.python-version`, so nothing tells uv the project develops on 3.15. A fresh checkout here picked 3.13. The tests still pass, but development isn't happening on the version the docs say it is.
+
+- **Change:** commit `.python-version` with `3.15`, and stop ignoring it.
+- **Effort:** tiny. **Payoff:** medium.
+- **Confidence:** high.
+- **Recommendation:** file it, or bundle it with the Python matrix below. **Fleet-wide:** worth checking.
+
+### Drop the Rust toolchain from CI
+
+`.gitlab-ci.yml:42–44` installs cargo and gcc to build lazrs from source, "until https://pypi.org/project/lazrs/ has cp315 wheels." lazrs 0.9.0 now ships 12 of them.
+
+- **Change:** delete those three lines and the matching comment on `test_oldest_python`'s cache (`:78`).
+- **Effort:** tiny. **Payoff:** a faster, simpler test job.
+- **Confidence:** high.
+- **Recommendation:** file it. **Fleet-wide:** no.
+
+### Test every supported Python (answer 5)
+
+`.gitlab-ci.yml:70–75` tests 3.11, and `test` tests 3.15, but the classifiers promise 3.12 through 3.14 too.
+
+- **Change:** one `parallel: matrix:` job over 3.11 through 3.15. Dropping the Rust toolchain (above) means, so the five legs can share the same setup.
+- **Effort:** small. **Payoff:** medium. It also makes a Python-versions badge honest.
+- **Confidence:** high.
+- **Recommendation:** file it. **Fleet-wide:** yes, as a convention for published packages.
+
+### A script for the Bitwig validation set
+
+Each release ends with about 20 hand-typed commands (`docs/manual-validation.md`), plus recreating the McKenzie crop. In October you said a flag for exactly this "would be crazy helpful". Today the stale-index trap the doc warns about failed all 31 tables on the first try.
+
+- **Change:** `scripts/render-validation-set VERSION` refreshes the package index, checks the version, crops McKenzie if it's missing, renders every table, and fails loudly on any miss.
+- **Effort:** small-medium. **Payoff:** every release.
+- **Confidence:** high.
+- **Recommendation:** file it. **Fleet-wide:** no.
+
+### Protect `GITHUB_DEPLOY_KEY`
+
+The CI/CD variable is unprotected, so a job on any branch can read a key that can write to the GitHub mirror. smart-home's mirror template says it should be protected. Only `main` runs the mirror job, so protection costs nothing.
+
+- **Effort:** tiny. **Payoff:** small but free.
+- **Confidence:** high.
+- **Recommendation:** file it. **Fleet-wide:** yes: check larid, recipes, bible, and knife-fish-completion too.
+
+### Give agents a `CLAUDE.md`, and stop shipping a personal output style
+
+Conventions an agent needs live only in one machine's private memory: run `mypy src/ tests/`, keep the multi-level logging, render the Bitwig set after each release, and no Learn-by-Doing handoffs in this repository. Meanwhile `.claude/settings.json`, which is committed to a public repository, sets `"outputStyle": "learning"` for everyone who clones it.
+
+- **Change:**
+  - Add a short `CLAUDE.md` holding those conventions, with pointers to the docs.
+  - Move the output style to the gitignored `settings.local.json`.
+- **Effort:** small. **Payoff:** medium: these conventions survive on every machine, for any agent.
+- **Confidence:** high.
+- **Recommendation:** file it. **Fleet-wide:** the pattern is.
+
+### Tidy the developer docs
+
+The doc gaps from part (a):
+
+- `CONTRIBUTING.md:17` says "Python 3.x", and `:25` installs uv with pip. It also walks through activating a virtual environment by hand, which `uv run` makes unnecessary.
+
+- The `Makefile` runs bare `pytest` and `mypy src/` (`:9`, `:19`), outside uv and skipping `tests/`.
+
+- `pyproject.toml:87` configures a `src/tests/*` directory that doesn't exist.
+
+- **Change:** delete the Makefile (`uv run` covers it), cut CONTRIBUTING's setup to `uv sync --extra test`, and drop the dead configuration.
+
+- **Effort:** small. **Payoff:** small-medium.
+
+- **Confidence:** high.
+
+- **Recommendation:** file it. **Fleet-wide:** no.
+
+### Move the roadmap to `ROADMAP.md`
+
+`README.md:280` holds the roadmap, against the fleet convention. For a public tool there's an argument to keep it where users see it. But it's maintainer bookkeeping (it listed #36 until today), and users want the changelog instead.
+
+- **Change:** create `ROADMAP.md` with the lanes, and have the README link to it.
+- **Effort:** small. **Payoff:** small.
+- **Confidence:** medium. That the README roadmap is something you want users to see would change my mind.
+- **Recommendation:** file it. **Fleet-wide:** it's already the convention.
+
+### Notice when the oldest Python reaches end of life
+
+Answer 5 wants Renovate to track the oldest supported Python. Renovate bumps dependencies up, though; it doesn't notice that a floor has expired.
+
+- **Change:** a monthly scheduled pipeline that asks [endoflife.date](https://endoflife.date/python) whether the oldest `requires-python` version is past end of life, and fails if so. You get the failure email, and the fix follows #39 "Raise the minimum Python to 3.11".
+- **Effort:** small. **Payoff:** small: once a year.
+- **Confidence:** medium. A Renovate feature that does this natively would replace it.
+- **Recommendation:** backlog. **Fleet-wide:** yes, for every published package.
+
+### Publish GitLab releases from tags
+
+There are tags from `v0.2.0` through `v1.1.0` but no GitLab releases, so the project page shows no versions.
+
+- **Change:** have `publish_to_pypi` create a release with the version's changelog section.
+- **Effort:** small. **Payoff:** small.
+- **Confidence:** high.
+- **Recommendation:** backlog. **Fleet-wide:** maybe.
+
+### Library functions shouldn't exit the program
+
+`write_wt_file` (`io_utils.py:116`) and `is_band_in_band` (`validators.py:29`, `:32`) call `sys.exit`. Anyone using the library gets their program ended instead of an exception. Now that the command turns exceptions into plain messages (1.0.0), these can raise `ValueError` and the command still prints the same sentence.
+
+- **Effort:** small. **Payoff:** small, since the library is incidental.
+- **Confidence:** high. This one is partly taste.
+- **Recommendation:** backlog. **Fleet-wide:** no.
+
+### Considered and dropped
+
+- **Make matplotlib optional** (only `-v` uses it): an install extra is exactly the kind of thing a non-developer gets wrong. Drop.
+- **Move the 21 MB of point-cloud examples to Git LFS:** the clone is fine as it is, and LFS adds a tool to install. Drop.
+- **Protect version tags:** there's one maintainer (settled). Drop.
+- **A fallback to shared runners:** settled in product-decisions. Not reopening.
+- **Coverage reporting:** the integration tests already drive every path end to end; a percentage wouldn't change a decision. Drop.
+- **Rename `samples: list[bytes]`, which always holds one element:** taste. Drop.
