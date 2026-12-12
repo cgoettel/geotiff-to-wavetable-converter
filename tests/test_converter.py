@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from geotiff_to_wavetable.converter import (
+    Fill,
     _clean_nodata,
     _normalize_to_int16,
     array_to_wavetable,
@@ -123,7 +124,22 @@ def test_clean_nodata_errors_below_10_percent(caplog: pytest.LogCaptureFixture) 
         _clean_nodata(bands, nodata_value=-9999.0)
     errors = [r for r in caplog.records if r.name == LOGGER_NAME and r.levelname == "ERROR"]
     assert errors, "expected an ERROR log entry for severely sparse data"
-    assert any("unusable" in r.message for r in errors)
+    assert any("may not sound like the source" in r.message for r in errors)
+
+
+@pytest.mark.parametrize(
+    ("fill", "consequence"),
+    [("interpolate", "estimated from the cells around it"), ("mean", "may be mostly flat")],
+)
+def test_sparse_data_message_matches_the_fill(caplog: pytest.LogCaptureFixture, fill: Fill, consequence: str) -> None:
+    """The sparse-data warning says what the chosen fill does with the gaps, not that the table will be silent."""
+    bands = np.full((2, 5), -9999.0)
+    bands[:, 0] = (1.0, 2.0)  # 20% valid
+    with caplog.at_level(logging.DEBUG, logger=LOGGER_NAME):
+        _clean_nodata(bands, nodata_value=-9999.0, fill=fill)
+    warnings = [r.message for r in caplog.records if r.name == LOGGER_NAME and r.levelname == "WARNING"]
+    assert any(consequence in message for message in warnings)
+    assert not any("silent" in message for message in warnings)
 
 
 # --- _normalize_to_int16 -----------------------------------------------------

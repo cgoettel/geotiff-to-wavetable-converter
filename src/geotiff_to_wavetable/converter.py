@@ -147,10 +147,16 @@ def _clean_nodata(
     else:
         raise ValueError(f"Fill must be one of {', '.join(FILLS)}; got {fill!r}.")
 
+    # Interpolated gaps follow the terrain, so sparse data still sounds like the place, only less of it is measured.
+    # Mean-filled gaps are one flat value, so a sparse raster becomes a mostly flat (quiet) wavetable.
+    if fill == "interpolate":
+        consequence = "the rest is estimated from the cells around it"
+    else:
+        consequence = "the rest is filled with one value, so the wavetable may be mostly flat"
     if valid_percentage < 10:
-        logger.error(f"Only {valid_percentage:.1f}% valid data — output will likely be unusable.")
+        logger.error(f"Only {valid_percentage:.1f}% valid data; {consequence}. It may not sound like the source.")
     elif valid_percentage < 50:
-        logger.warning(f"Only {valid_percentage:.1f}% valid data. Wavetable may be mostly silent.")
+        logger.warning(f"Only {valid_percentage:.1f}% valid data; {consequence}.")
 
     return bands, valid_percentage
 

@@ -4,6 +4,17 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
+
+- **Other worlds.** The README's new *Beyond Earth* section shows where to get elevation maps of Mars, Venus, Mercury, Pluto, and the Moon, plus Earth's city lights at night and today's Sun, all free from NASA and the USGS.
+
+### Changed
+
+- Huge maps convert quickly on an ordinary computer. A raster bigger than 8192 × 8192 is read at reduced resolution (1024 rows of 4096, still more than a wavetable holds), each cell the average of the real data under it. Pluto's 619 MB map took more than ten minutes and almost 9 GB of memory before; now it takes about 16 seconds and 1 GB. Anything smaller, including every photo and ordinary elevation tile, converts exactly as before.
+- The warning for a mostly empty raster says what happens to the gaps (they're estimated from the data around them) instead of warning that the wavetable may be silent, which stopped being true when gaps began to be interpolated in 0.7.0.
+
 ## [1.0.0] - 2026-12-12
 
 1.0.0 doesn't change how anything sounds: every wavetable comes out byte-for-byte the same as 0.9.0's. It declares the command's flags, defaults, and output file names as the public interface, so from here on, a change that would break a command you've been running only comes in a new major version.
@@ -136,3 +147,4 @@ Documentation cleanup for PyPI. (0.1.0, the first PyPI release, went out the sam
 [0.8.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v0.7.0...v0.8.0
 [0.9.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v0.8.0...v0.9.0
 [1.0.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v0.9.0...v1.0.0
+[1.1.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v1.0.0...v1.1.0
