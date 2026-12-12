@@ -1,6 +1,5 @@
 .vscode/
 .DS_Store
-.python-version
 src/.python-version
 *.log
 
