@@ -392,3 +392,64 @@ def test_percentiles_out_of_range_raise(tmp_path: Path, keyword: str, value: flo
 
     with pytest.raises(ValueError, match="percentile must be above 0 and at most 100"):
         load_lidar_surface(points, "clipped", **{keyword: value})
+
+
+# --- Rasters too big to read at full size ------------------------------------------------------
+
+
+@contextmanager
+def elevation(values: npt.NDArray[np.float32], nodata: float | None) -> Iterator[rasterio.io.DatasetReader]:
+    """An in-memory single-band float32 GeoTIFF, like an elevation model."""
+    height, width = values.shape
+    with MemoryFile() as memory:
+        with memory.open(
+            driver="GTiff",
+            width=width,
+            height=height,
+            count=1,
+            dtype="float32",
+            nodata=nodata,
+            crs="EPSG:4326",
+            transform=rasterio.transform.from_origin(0.0, float(height), 1.0, 1.0),
+        ) as writer:
+            writer.write(values, 1)
+        with memory.open() as dataset:
+            yield dataset
+
+
+@pytest.fixture
+def small_read_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shrink the full-read limit so an 8 x 16 raster counts as too big, and reduces to 4 x 8 (2 x 2 blocks)."""
+    monkeypatch.setattr("geotiff_to_wavetable.loaders.MAX_FULL_READ_CELLS", 100)
+    monkeypatch.setattr("geotiff_to_wavetable.loaders.REDUCED_READ_SHAPE", (4, 8))
+
+
+@pytest.mark.usefixtures("small_read_limit")
+def test_oversized_raster_is_read_reduced_by_averaging() -> None:
+    values = np.arange(8 * 16, dtype=np.float32).reshape(8, 16)
+    with elevation(values, nodata=None) as dataset:
+        array = load_from_geotiff(dataset)
+    assert array.shape == (4, 8)
+    expected = values.reshape(4, 2, 8, 2).mean(axis=(1, 3))
+    np.testing.assert_allclose(array, expected)
+
+
+@pytest.mark.usefixtures("small_read_limit")
+def test_reduced_read_leaves_nodata_out_of_the_average() -> None:
+    """A block that's half nodata averages only its valid cells; a block of all nodata stays nodata."""
+    nodata = -9999.0
+    values = np.full((8, 16), 100.0, dtype=np.float32)
+    values[0, 0] = nodata  # top-left block: three cells of 100 and one gap
+    values[0:2, 2:4] = nodata  # the next block: all gaps
+    with elevation(values, nodata=nodata) as dataset:
+        array = load_from_geotiff(dataset)
+    assert array[0, 0] == 100.0
+    assert array[0, 1] == nodata
+    assert (array[1:] == 100.0).all()
+
+
+def test_raster_under_the_limit_is_read_at_full_size() -> None:
+    values = np.arange(8 * 16, dtype=np.float32).reshape(8, 16)
+    with elevation(values, nodata=None) as dataset:
+        array = load_from_geotiff(dataset)
+    np.testing.assert_array_equal(array, values)

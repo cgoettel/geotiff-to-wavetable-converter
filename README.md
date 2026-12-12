@@ -6,7 +6,7 @@
 
 This is a utility to convert GeoTIFF files to wavetable files (`.wt`) for use in synthesizers.
 
-Despite the name, GeoTIFFs aren't the only way in: photos and scans (JPEG, PNG, WebP, and more) work too. Scan a poster, a wall, or a texture and play it. See [Images and scans](#images-and-scans). LiDAR point clouds (`.las`, `.laz`) work as well. See [LiDAR point clouds](#lidar-point-clouds).
+Despite the name, GeoTIFFs aren't the only way in: photos and scans (JPEG, PNG, WebP, and more) work too. Scan a poster, a wall, or a texture and play it. See [Images and scans](#images-and-scans). LiDAR point clouds (`.las`, `.laz`) work as well. See [LiDAR point clouds](#lidar-point-clouds). And Earth isn't the only world with a map: play Mars, Venus, Mercury, Pluto, the Moon, Earth's city lights at night, or today's Sun. See [Beyond Earth](#beyond-earth-planets-night-lights-and-the-sun).
 
 I've never worked with GeoTIFF and my wavetable experience is limited. Huge shout-out to both [`okwt`](https://github.com/drzhnn/okwt/tree/main) and [`surge`](https://github.com/surge-synthesizer/surge/tree/main) for their helpful implementations.
 
@@ -249,6 +249,33 @@ Where to get elevation data, in the order to try them:
 4. You might need to scroll up. Click the "🔍 Search Products" button. This will bring you to the Products tab.
 5. You can now scroll through the available images. If nothing returns, try increasing your area. For example, I couldn't find anything for Kauai. I zoomed out and couldn't find anything for the Hawaiian Islands. So I zoomed out and got stuff for the Aleutian Islands ([copyright is commercial for Alaska](https://www.usgs.gov/faqs/are-usgs-topographic-maps-copyrighted) which is why we're using Arizona for our `examples/`).
 6. Find something that looks interesting and click the "Download Link (TIF)" link (it might be "Download Link (ZIP)" and then you'll need to unzip and might have multiple TIFs to play around with).
+
+## Beyond Earth: planets, night lights, and the Sun
+
+Elevation maps of other worlds work exactly like the ones of Earth. Gustav Holst wrote [*The Planets*](https://en.wikipedia.org/wiki/The_Planets) from astrology a century ago. Today NASA's spacecraft have measured the actual ground of most of those worlds, and you can play it. Every file below is a free GeoTIFF or JPEG download with no account needed, so convert it with the same command as anything else:
+
+```bash
+geotiff-to-wavetable Mars_MGS_MOLA_DEM_mosaic_global_463m.tif -o mars.wt
+```
+
+The planetary maps cover the whole globe, so rows run pole to pole and each wave frame is a ring of latitude around the planet. The biggest maps are read at reduced resolution (still more detail than a wavetable can hold), so even the Moon's 8.5 GB map converts in about 8 seconds on a laptop.
+
+The planets, in Holst's order (elevation maps from the [USGS Astrogeology Science Center](https://astrogeology.usgs.gov/search), made from NASA mission data):
+
+- **[Mars](https://planetarymaps.usgs.gov/mosaic/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif)** (Mars Global Surveyor's laser altimeter, 2.1 GB): smooth northern lowlands, cratered southern highlands a few kilometers higher, the Tharsis volcanoes, and the canyon of Valles Marineris. Big shapes, sharp contrast.
+- **[Venus](https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_Topography_Global_4641m_v02.tif)** (Magellan's radar, 67 MB): rolling lowlands with a few highland continents. The softest, slowest-changing table here, and the quickest download.
+- **[Mercury](https://planetarymaps.usgs.gov/mosaic/Mercury_Messenger_USGS_DEM_Global_665m_v2.tif)** (MESSENGER, 531 MB): crater upon crater, crossed by cliffs hundreds of kilometers long.
+- **Jupiter, Saturn, Uranus, and Neptune** have no solid surface to measure. Their cloud maps are images, though, which convert by brightness like any photo.
+
+Two that Holst didn't write:
+
+- **[Pluto](https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_dem_300m)** ([direct download](https://planetarymaps.usgs.gov/mosaic/Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif), New Horizons, 619 MB): the smooth nitrogen-ice plain of Sputnik Planitia beside jagged mountains of water ice. Discovered after Holst finished, it got its own movement in 2000, Colin Matthews's *Pluto, the Renewer*. New Horizons only saw about half of it, and the tool estimates the rest from what was seen (it'll say so).
+- **[The Moon](https://planetarymaps.usgs.gov/mosaic/Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif)** (the Lunar Reconnaissance Orbiter's laser altimeter, 8.5 GB): craters inside craters at every scale, a dense, noisy texture. A big download.
+
+Not elevation, but just as playable:
+
+- **[Earth at night](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps)** (NASA's Black Marble): city lights on a black planet. Rows are mostly flat dark ocean and countryside broken by bright clusters, so the waves come out spiky and pulse-like. The [grayscale 0.1° GeoTIFF](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray_geo.tif) is under 1 MB; the same page has sharper versions.
+- **The Sun, today** ([Solar Dynamics Observatory](https://sdo.gsfc.nasa.gov/data/)): new images many times a day. The [extreme-ultraviolet view](https://sdo.gsfc.nasa.gov/assets/img/latest/latest_4096_0193.jpg) shows loops of million-degree plasma, and the [magnetic map](https://sdo.gsfc.nasa.gov/assets/img/latest/latest_4096_HMIB.jpg) is gray speckled with black and white. Download the same link next week and the table is different.
 
 ## Roadmap
 

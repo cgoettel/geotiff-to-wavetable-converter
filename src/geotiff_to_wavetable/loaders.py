@@ -31,7 +31,7 @@ import laspy
 import numpy as np
 import numpy.typing as npt
 import rasterio
-from rasterio.enums import ColorInterp
+from rasterio.enums import ColorInterp, Resampling
 
 from geotiff_to_wavetable.converter import interpolate_gaps
 
@@ -43,6 +43,15 @@ logger = logging.getLogger(__name__)
 LUMA_WEIGHTS = (0.2126, 0.7152, 0.0722)
 
 RGB = (ColorInterp.red, ColorInterp.green, ColorInterp.blue)
+
+# A raster with more cells than this is read at reduced resolution: at most REDUCED_READ_SHAPE (rows, columns), each
+# reduced cell the average of the valid cells under it. A wavetable holds at most 512 frames of 4096 samples, so that
+# keeps twice the rows and all the columns the output can use, and gap filling and resizing work on a grid
+# their cost can afford. Global planetary elevation maps (Mars at 46080 x 23040, the Moon at 92160 x 46080) would
+# otherwise need tens of gigabytes of memory, and filling Pluto's gaps at full size ran for more than ten minutes.
+# Photos and ordinary elevation tiles are well under the limit, so they're read exactly as before.
+MAX_FULL_READ_CELLS = 8192 * 8192
+REDUCED_READ_SHAPE = (1024, 4096)
 
 # ASPRS classification code for bare-earth returns.
 GROUND = 2
@@ -110,15 +119,17 @@ def load_from_geotiff(dataset: rasterio.io.DatasetReader, band: int | None = Non
 
     if band is None and is_rgb(dataset):
         logger.info("RGB source and no band requested: converting to luma (Rec. 709).")
-        rgb = np.asarray(dataset.read([1, 2, 3]), dtype=np.float64)
+        rgb = _read(dataset, [1, 2, 3], Resampling.average)
         # A pixel is nodata when every channel is the sentinel (GDAL's convention for RGB fill).
         missing = None if nodata is None else np.all(rgb == nodata, axis=0)
         return _carry_nodata(_luma(rgb), missing, nodata)
 
     band = 1 if band is None else band
-    data = np.asarray(dataset.read(band), dtype=np.float64)
+    palette = dataset.colorinterp[band - 1] == ColorInterp.palette
+    # Palette indices are arbitrary labels, so a reduced read picks one rather than averaging them.
+    data = _read(dataset, band, Resampling.nearest if palette else Resampling.average)
 
-    if dataset.colorinterp[band - 1] == ColorInterp.palette:
+    if palette:
         logger.info(f"Band {band} is palette-indexed: expanding through its color table to luma.")
         missing = None if nodata is None else data == nodata
         return _carry_nodata(_palette_to_luma(data, dataset.colormap(band)), missing, nodata)
@@ -341,6 +352,32 @@ def load_lidar_surface(
     )
     capped: npt.NDArray[np.float64] = ground + np.minimum(height_above, cap)
     return capped
+
+
+def _read(
+    dataset: rasterio.io.DatasetReader, bands: int | list[int], resampling: Resampling
+) -> npt.NDArray[np.float64]:
+    """Read bands as float64, at reduced resolution when the raster is over MAX_FULL_READ_CELLS.
+
+    A reduced read leaves nodata out of each cell's value, and a cell with no valid data under it holds the nodata
+    sentinel, so the result keeps the `dataset.nodata` contract either way.
+    """
+    if dataset.width * dataset.height <= MAX_FULL_READ_CELLS:
+        return np.asarray(dataset.read(bands), dtype=np.float64)
+
+    rows, columns = min(dataset.height, REDUCED_READ_SHAPE[0]), min(dataset.width, REDUCED_READ_SHAPE[1])
+    logger.info(
+        f"Large raster ({dataset.width}x{dataset.height}): reading it at {columns}x{rows}, "
+        "more than the wavetable can hold, to save memory and time."
+    )
+    out_shape = (rows, columns) if isinstance(bands, int) else (len(bands), rows, columns)
+    nodata = dataset.nodata
+    if nodata is None:
+        return np.asarray(dataset.read(bands, out_shape=out_shape, resampling=resampling), dtype=np.float64)
+    masked = dataset.read(bands, out_shape=out_shape, resampling=resampling, masked=True)
+    reduced: npt.NDArray[np.float64] = np.ma.filled(masked.astype(np.float64), nodata)
+    logger.debug(f"Reduced read: {int(np.ma.count_masked(masked))} cells had no valid data under them.")
+    return reduced
 
 
 def _carry_nodata(

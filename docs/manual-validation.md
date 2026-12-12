@@ -4,13 +4,14 @@
 
 ## Rasters to convert
 
-| Raster                                                                  | Why it's on the list                                                             |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif`           | Committed example; compare against `examples/lower-colorado.wt`                  |
-| An SRTM 30m tile from [dwtkns.com/srtm30m](https://dwtkns.com/srtm30m/) | int16 source with a `-32768` nodata sentinel: exercises the float64 cast         |
-| A coastal tile (ocean is nodata)                                        | Large nodata share: the gap fill should not produce a silent table               |
-| A tile smaller than 512 rows or 4096 columns                            | Exercises upscaling instead of downscaling                                       |
-| A real scan or phone photo (JPEG), with and without `-c`                | Brightness (luma) path; listen for 8-bit grit and for the orientation difference |
+| Raster                                                                                                                             | Why it's on the list                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif`                                                                      | Committed example; compare against `examples/lower-colorado.wt`                                                  |
+| An SRTM 30m tile from [dwtkns.com/srtm30m](https://dwtkns.com/srtm30m/)                                                            | int16 source with a `-32768` nodata sentinel: exercises the float64 cast                                         |
+| A coastal tile (ocean is nodata)                                                                                                   | Large nodata share: the gap fill should not produce a silent table                                               |
+| A tile smaller than 512 rows or 4096 columns                                                                                       | Exercises upscaling instead of downscaling                                                                       |
+| A real scan or phone photo (JPEG), with and without `-c`                                                                           | Brightness (luma) path; listen for 8-bit grit and for the orientation difference                                 |
+| [Pluto's global elevation map](https://planetarymaps.usgs.gov/mosaic/Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif) (619 MB) | Over the full-read limit: exercises the reduced read, and half of it is nodata. Should take seconds, not minutes |
 
 ```bash
 geotiff-to-wavetable examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif -o /tmp/lower-colorado.wt
@@ -31,7 +32,7 @@ There are three places. Each gets every LiDAR surface (`<place>-a-ground.wt` thr
 | `portland` | `examples/portland-downtown.laz`               | `examples/portland-downtown.tif`                              |
 | `mckenzie` | Not committed; see [below](#the-mckenzie-crop) | Not committed; see [below](#the-mckenzie-crop)                |
 
-Then add tables that exercise any non-default setting, named to sort beside their default: `<place>-d-clipped-75.wt` (`--surface clipped --clip-percentile 75`) and `<place>-e-capped-50.wt` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it.
+Then add tables that exercise any non-default setting, named to sort beside their default: `<place>-d-clipped-75.wt` (`--surface clipped --clip-percentile 75`) and `<place>-e-capped-50.wt` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it. Since 1.1.0 that includes `nasa-venus.wt`, `nasa-pluto.wt`, `nasa-black-marble.wt`, and `nasa-sun-193.wt`, from the sources in the README's *Beyond Earth*.
 
 ```bash
 VERSION=0.9.0
