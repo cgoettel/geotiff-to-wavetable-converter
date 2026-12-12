@@ -9,7 +9,7 @@
 # gitlab_release then publishes the tag's GitLab release, with its CHANGELOG.md section as the notes.
 #
 # test: every merge request and every push to main runs the tests and the pre-commit hooks (ruff, mypy).
-# test_oldest_python runs the tests again on the oldest supported Python.
+# test_python3.11 through test_python3.14 run the tests on every other supported Python.
 #
 # Every job runs on this repo's own in-cluster runner (smart-home kubernetes/geotiff-to-wavetable-converter-runner,
 # Kubernetes executor on deskf02). Shared GitLab-hosted runners are disabled on the project.
@@ -66,27 +66,51 @@ test:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
 
-# The tests again on the oldest Python in requires-python, since `test` and mypy only see 3.15. Bump the image and
-# UV_PYTHON together with requires-python. Tests only: the hooks don't depend on the Python version.
-test_oldest_python:
+# The tests on every other Python the package supports (requires-python and the classifiers say 3.11 through 3.15;
+# `test` covers 3.15). One job per version, each with a literal image tag, so Renovate's gitlabci manager sees and
+# bumps every image; a parallel matrix would hide the tag in a variable. When requires-python changes, add or drop a
+# job to match, along with the classifiers and ruff's target-version. Tests only: the hooks don't depend on the
+# Python version. lazrs ships wheels for all of these, so none needs the Rust toolchain that `test` installs.
+.test_python:
   extends: test
-  image: ghcr.io/astral-sh/uv:0.13.15-python3.11-trixie-slim
   variables:
-    # Fail rather than quietly download a newer Python.
-    UV_PYTHON: "3.11"
+    # Fail rather than quietly download a different Python.
     UV_PYTHON_DOWNLOADS: never
   cache:
-    # Its own cache, so it doesn't replace the 3.15 one that holds the lazrs wheel built from source.
+    # A cache per version, so they don't overwrite each other or the 3.15 one that holds lazrs built from source.
     key:
-      prefix: python3.11
+      prefix: python$UV_PYTHON
       files: [uv.lock]
     paths: [.cache/uv]
   before_script:
-    # lazrs has 3.11 wheels, so this needs only libexpat, not the Rust toolchain.
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends libexpat1 > /dev/null
   script:
     - uv run --extra test python --version
     - uv run --extra test pytest -q
+
+test_python3.11:
+  extends: .test_python
+  image: ghcr.io/astral-sh/uv:0.13.15-python3.11-trixie-slim
+  variables:
+    UV_PYTHON: "3.11"
+
+test_python3.12:
+  extends: .test_python
+  image: ghcr.io/astral-sh/uv:0.13.15-python3.12-trixie-slim
+  variables:
+    UV_PYTHON: "3.12"
+
+test_python3.13:
+  extends: .test_python
+  image: ghcr.io/astral-sh/uv:0.13.15-python3.13-trixie-slim
+  variables:
+    UV_PYTHON: "3.13"
+
+test_python3.14:
+  extends: .test_python
+  image: ghcr.io/astral-sh/uv:0.13.15-python3.14-trixie-slim
+  variables:
+    UV_PYTHON: "3.14"
 
 # GitLab → GitHub mirror: the shared job in smart-home's
 # ci/templates/mirror-to-github.yml (smart-home #299). This repo keeps its own

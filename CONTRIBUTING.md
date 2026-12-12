@@ -56,7 +56,7 @@ uv run pre-commit run --all-files
 
 Every merge request and every push to `main` runs the `test` job in GitLab CI: the tests, then the same pre-commit hooks with `--all-files`. It runs the hooks, so CI checks exactly what a local commit does. The mypy hook runs the mypy in `uv.lock` inside the project environment, so it checks against the real numpy, rasterio, and laspy; ruff comes from the hook's pinned rev. If the hooks pass locally, the job should too.
 
-`test` runs on Python 3.15, the version the project is developed on, which `.python-version` pins so `uv` uses it locally too. A second job, `test_oldest_python`, runs the tests on the oldest version `requires-python` allows (3.11), so code that needs a newer Python fails there before it reaches users. When you raise `requires-python`, bump that job's image and `UV_PYTHON` along with ruff's `target-version`. Raise it when the oldest version reaches end of life: `scripts/check-python-eol` prints that date, and fails once it has passed. Renovate sessions run it.
+`test` runs on Python 3.15, the version the project is developed on, which `.python-version` pins so `uv` uses it locally too. `test_python3.11` through `test_python3.14` run the tests on every other version the package supports, so the classifiers only promise what CI has checked. When you raise `requires-python`, drop the oldest of those jobs, along with its classifier and ruff's `target-version`. Raise it when the oldest version reaches end of life: `scripts/check-python-eol` prints that date, and fails once it has passed. Renovate sessions run it.
 
 ## Building and uploading to PyPi
 
