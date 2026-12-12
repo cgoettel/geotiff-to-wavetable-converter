@@ -32,25 +32,20 @@ There are three places. Each gets every LiDAR surface (`<place>-a-ground.wt` thr
 | `portland` | `examples/portland-downtown.laz`               | `examples/portland-downtown.tif`                              |
 | `mckenzie` | Not committed; see [below](#the-mckenzie-crop) | Not committed; see [below](#the-mckenzie-crop)                |
 
-Then add tables that exercise any non-default setting, named to sort beside their default: `<place>-d-clipped-75.wt` (`--surface clipped --clip-percentile 75`) and `<place>-e-capped-50.wt` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it. Since 1.1.0 that includes `nasa-venus.wt`, `nasa-pluto.wt`, `nasa-black-marble.wt`, and `nasa-sun-193.wt`, from the sources in the README's *Beyond Earth*.
+Then add tables that exercise any non-default setting, named to sort beside their default: `<place>-d-clipped-75.wt` (`--surface clipped --clip-percentile 75`) and `<place>-e-capped-50.wt` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it. Since 1.1.0 that includes seven `nasa-*` tables (Mars, Venus, Mercury, Pluto, the Moon, Earth at night, and the Sun), from the sources in the README's *Beyond Earth*; the script holds the list.
+
+Render the whole set with one command, from the repository root:
 
 ```bash
-VERSION=0.9.0
-LIBRARY="$HOME/Documents/Bitwig Studio/Library"
-run() { uvx --refresh --from "geotiff-to-wavetable==$VERSION" geotiff-to-wavetable "$@"; }
-
-run examples/lower-colorado-lcr-000002.laz --surface all -o "$LIBRARY/river.wt"
-run examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif -o "$LIBRARY/river-geotiff.wt"
-run examples/lower-colorado-lcr-000002.laz --surface clipped --clip-percentile 75 -o "$LIBRARY/river-d-clipped-75.wt"
-run examples/lower-colorado-lcr-000002.laz --surface capped --cap-percentile 50 -o "$LIBRARY/river-e-capped-50.wt"
-# …and the same for portland and mckenzie.
+scripts/render-validation-set 1.2.0               # the three places: 24 tables
+scripts/render-validation-set 1.2.0 --with-nasa   # plus the 7 nasa-* tables (about 11 GB of maps, cached)
 ```
 
-Check each command's exit status and each file's modification time afterward. Right after a release, PyPI can list the new version before its package index serves it, and `uvx` then fails with a resolver error that doesn't mention a warning or an error. Filtering the output for `WARNING|ERROR` let five tables silently stay on the previous version during the 0.8.0 release.
+It waits until PyPI's package index serves the version (right after a release, PyPI can list it minutes before `uvx` can install it, and every table then fails with a resolver error), checks the installed package reports that version, recreates the McKenzie crop if it isn't cached (Docker runs PDAL), renders every table, and ends by listing each file it wrote with its time. Any table that fails is named at the end and the script exits non-zero; a version PyPI doesn't have fails before anything is written. Set `LIBRARY` to render somewhere else, and `CACHE` to keep the crop and the maps somewhere other than `~/.cache/geotiff-to-wavetable-validation`.
 
 ### The McKenzie crop
 
-A 250 m square of forested slope just south of Blue River, Oregon, centered on 44.1318, -122.3291, with 312 m of relief: 1,734,369 points (281,525 ground, 1,442,511 unclassified, 10,333 noise), about 11 MB. It's the forested-mountainside case that `clipped` and `capped` were built for (#32). It isn't in `examples/`, which already holds 21 MB of point clouds, so recreate it when you need it:
+A 250 m square of forested slope just south of Blue River, Oregon, centered on 44.1318, -122.3291, with 312 m of relief: 1,734,369 points (281,525 ground, 1,442,511 unclassified, 10,333 noise), about 11 MB. It's the forested-mountainside case that `clipped` and `capped` were built for (#32). It isn't in `examples/`, which already holds 21 MB of point clouds, so `scripts/render-validation-set` recreates it when it's missing, like this:
 
 - **Point cloud:** run PDAL's `readers.ept` on `https://s3-us-west-2.amazonaws.com/usgs-lidar-public/OR_McKenzieRiver_1_2021/ept.json` with bounds `([-13617787.28,-13617438.96],[5485687.09,5486035.40])`. Write it with `writers.las` (`compression: laszip`, `minor_version: 4`, `a_srs: EPSG:3857`). The `docker.io/pdal/pdal` image runs it: `docker run --rm -v "$PWD":/data docker.io/pdal/pdal:latest pdal pipeline /data/pipeline.json`. It takes under a minute.
 - **Elevation model:** transform the same bounds to EPSG:26910 and window `https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/OR_McKenzieRiver_2021_B21/TIFF/USGS_1M_10_x55y489_OR_McKenzieRiver_2021_B21.tif` with rasterio. That gives 251 × 252 cells, 685–996 m.
