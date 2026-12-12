@@ -84,7 +84,6 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D103"]     # Only disable "missing docstring in public function"
-"src/tests/*" = ["D103"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

@@ -6,83 +6,31 @@ We're doing everything here as native to GitLab as possible. That means that we'
 
 ## Development
 
-Most of what you're going to read in this section is covered by the [Makefile](Makefile). You can use that to help ease the process.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/); it installs the right Python for you. The project develops on Python 3.15 (pinned in `.python-version`) and supports 3.11 and up.
 
-### Local development with uv
+From the repository root:
 
-I recommend doing your development work in a virtual environment using `uv`.
+```bash
+uv sync --extra test
+```
 
-Prerequisites:
+That creates `.venv/` with the package and its test tools. There's no need to activate it: prefix commands with `uv run`, which keeps the environment in sync with `uv.lock` as it changes.
 
-- Python 3.x installed and in PATH.
-- `uv` installed.
-
-Step-by-step instructions:
-
-1. Install the `uv` CLI (one-time):
-
-   ```bash
-   python -m pip install uv
-   ```
-
-2. Verify `uv` is available:
-
-   ```bash
-   uv --version
-   ```
-
-3. From your project root (the directory that contains `src/`), create a virtual environment directory (example name: `.venv`).
-
-   ```bash
-   uv venv
-   ```
-
-4. Activate the virtual environment:
-
-   - macOS / Linux:
-
-     ```bash
-     source .venv/bin/activate
-     ```
-
-   - Windows (PowerShell):
-
-     ```bash
-     .\.venv\Scripts\Activate.ps1
-     ```
-
-   - Windows (cmd.exe):
-
-     ```bash
-     .\.venv\Scripts\activate.bat
-     ```
-
-5. Install the project. From the project root, run:
-
-   ```bash
-   uv sync
-   ```
-
-6. Deactivate when finished:
-
-   ```bash
-   deactivate
-   ```
-
-> 💡 **Tips and notes**
->
-> - Always run the commands from the project root, not src/.
-> - `uv sync` installs the project in editable mode, so changes in `src/` are immediately available.
-> - For CI or reproducible builds, prefer explicit commands (create env, activate, install dependencies) and pin dependency versions in a lockfile or requirements file.
+| Task                   | Command                                       |
+| ---------------------- | --------------------------------------------- |
+| Run the command        | `uv run geotiff-to-wavetable --help`          |
+| Run the tests          | `uv run pytest`                               |
+| Format and lint        | `uv run ruff format . && uv run ruff check .` |
+| Type-check             | `uv run --extra test mypy src/ tests/`        |
+| Every hook, every file | `uv run pre-commit run --all-files`           |
 
 ## Tests and pre-commit hooks
 
 When contributing to this project, please ensure that you write tests for your changes and that all tests are passing before submitting a merge request.
 
-To run the tests or pre-commit hooks, you need to install the test dependencies and install pre-commit:
+To have the hooks run on every commit, install them once:
 
 ```bash
-uv sync --extra test
 uv run pre-commit install
 ```
 
