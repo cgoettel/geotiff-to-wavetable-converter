@@ -33,6 +33,7 @@ One person. There's no second maintainer, no on-call, and no plan for one. Anyon
 
 - **CI runs only on a self-hosted runner** (shared GitLab runners are off). When that runner is down there's no CI and no release, and that's fine.
 - **The PyPI project has a single owner.**
+- **Renovate's token can publish a release.** Renovate runs with a GitLab personal access token on Colby's own account, with `write_repository`, so it could push a version tag, and the tag pipeline publishes to PyPI with no other secret (trusted publishing). Protecting version tags doesn't stop it, since the token is the owner. Running Renovate as a separate bot user would; the risk is accepted instead, because the token lives sops-encrypted in the home cluster (decided in #35, December 2026).
 
 ## The GitHub mirror
 

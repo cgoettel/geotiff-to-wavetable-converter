@@ -192,13 +192,15 @@ Every proposal above was filed:
 | GitLab releases                  | #54 "Publish a GitLab release for each version tag"                                                                                                                                      |
 | Library functions exiting        | #55 "Raise exceptions instead of exiting from library functions"                                                                                                                         |
 
-The drops below stand, except protecting version tags, which is still under discussion.
+Protecting version tags, first dropped below as moot with one maintainer, was reconsidered: protected tags also can't be moved or deleted by a push, and they make tag pipelines protected. It's folded into #49, now "Protect the GITHUB_DEPLOY_KEY CI variable and the version tags". That review turned up Renovate's token being able to publish a release; the risk is accepted, recorded in [product-decisions.md](product-decisions.md). The other drops stand.
+
+#35 closed on December 12, 2026: every question answered and written into the docs, and every proposal filed or dropped.
 
 ### Considered and dropped
 
 - **Make matplotlib optional** (only `-v` uses it): an install extra is exactly the kind of thing a non-developer gets wrong. Drop.
 - **Move the 21 MB of point-cloud examples to Git LFS:** the clone is fine as it is, and LFS adds a tool to install. Drop.
-- **Protect version tags:** there's one maintainer (settled). Drop.
+- **Protect version tags:** first dropped because there is one maintainer, then reconsidered and folded into #49 (see above).
 - **A fallback to shared runners:** settled in product-decisions. Not reopening.
 - **Coverage reporting:** the integration tests already drive every path end to end; a percentage wouldn't change a decision. Drop.
 - **Rename `samples: list[bytes]`, which always holds one element:** taste. Drop.

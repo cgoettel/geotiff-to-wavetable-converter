@@ -282,7 +282,7 @@ Not elevation, but just as playable:
 ### Agent-ready
 
 - [Make the README's links work on PyPI](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/42) (#42): absolute links to the license, contributing guide, and changelog.
-- [Protect the GITHUB_DEPLOY_KEY CI variable](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/49) (#49): in this and the other mirrored repositories.
+- [Protect the GITHUB_DEPLOY_KEY CI variable and the version tags](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/49) (#49): in this and the other mirrored repositories.
 - [Type-check in CI against the real packages, not pre-commit's isolated mypy](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/44) (#44): run the locked mypy in the project environment.
 - [Commit .python-version so development uses Python 3.15](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/45) (#45)
 - [Drop the Rust toolchain from CI now that lazrs ships Python 3.15 wheels](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/46) (#46)
@@ -298,4 +298,3 @@ Not elevation, but just as playable:
 ### Me-present
 
 - [Fill gaps at the size the wavetable needs, not the size of the source](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/43) (#43): faster coastal tiles; needs a listening check in Bitwig.
-- [Staff-engineer handover](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/35) (#35): the proposals are filed; one question on protecting version tags remains.
