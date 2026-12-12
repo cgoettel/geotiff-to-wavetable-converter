@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Publish a GitLab release for a version tag, with that version's section of CHANGELOG.md as its notes.
+
+Usage:
+    scripts/gitlab-release VERSION           # create the release (CI: authenticates with CI_JOB_TOKEN)
+    scripts/gitlab-release VERSION --print   # print the notes only
+
+VERSION is the bare version (1.2.0); the tag is vVERSION. Standard library only, so it runs in any Python image.
+"""
+
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
+PROJECT = "colby.goettel%2Fgeotiff-to-wavetable-converter"
+PYPI = "https://pypi.org/project/geotiff-to-wavetable"
+
+
+def notes(version: str) -> str:
+    """The text between `## [VERSION]` and the next `## ` heading, plus a link to the release on PyPI."""
+    text = CHANGELOG.read_text(encoding="utf-8")
+    match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## |\Z)", text, re.DOTALL | re.MULTILINE)
+    if match is None or not match.group(1).strip():
+        sys.exit(f"gitlab-release: CHANGELOG.md has no section for {version}")
+    # Drop Keep a Changelog's link definitions ("[1.0.0]: https://..."), which trail the last section.
+    section = re.sub(r"^\[[^\]]+\]: \S+\n?", "", match.group(1), flags=re.MULTILINE).strip()
+    return f"{section}\n\nInstall or upgrade from [PyPI]({PYPI}/{version}/)."
+
+
+def create(version: str, body: str) -> None:
+    """POST the release to GitLab's Releases API with the job token."""
+    api = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
+    request = urllib.request.Request(
+        f"{api}/projects/{PROJECT}/releases",
+        data=json.dumps({"tag_name": f"v{version}", "name": f"v{version}", "description": body}).encode(),
+        headers={"Content-Type": "application/json", "JOB-TOKEN": os.environ["CI_JOB_TOKEN"]},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            print(f"Created {json.load(response)['_links']['self']}")
+    except urllib.error.HTTPError as error:
+        # A retried job after a release that did get created: nothing left to do.
+        if error.code != 409:
+            raise
+        print(f"The release for v{version} already exists.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or not re.fullmatch(r"\d+\.\d+\.\d+", sys.argv[1]):
+        sys.exit(__doc__)
+    body = notes(sys.argv[1])
+    if "--print" in sys.argv[2:]:
+        print(body)
+    else:
+        create(sys.argv[1], body)
