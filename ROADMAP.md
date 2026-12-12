@@ -4,7 +4,6 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 ## Agent-ready
 
-- [Add a script that renders the Bitwig validation set](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/48) (#48): one command per release.
 
 ## Me-present
 
