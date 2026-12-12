@@ -2,7 +2,7 @@
 
 [![Pipeline](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/badges/main/pipeline.svg)](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/pipelines?ref=main)
 [![PyPI](https://img.shields.io/pypi/v/geotiff-to-wavetable)](https://pypi.org/project/geotiff-to-wavetable/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/blob/main/LICENSE)
 
 This is a utility to convert GeoTIFF files to wavetable files (`.wt`) for use in synthesizers.
 
@@ -10,7 +10,7 @@ Despite the name, GeoTIFFs aren't the only way in: photos and scans (JPEG, PNG, 
 
 I've never worked with GeoTIFF and my wavetable experience is limited. Huge shout-out to both [`okwt`](https://github.com/drzhnn/okwt/tree/main) and [`surge`](https://github.com/surge-synthesizer/surge/tree/main) for their helpful implementations.
 
-If you'd like to help or if you've noticed some issues, please see the [CONTRIBUTING guide](CONTRIBUTING.md) for information about how to go forward.
+If you'd like to help or if you've noticed some issues, please see the [CONTRIBUTING guide](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/blob/main/CONTRIBUTING.md) for information about how to go forward.
 
 ## Installation
 
@@ -44,7 +44,7 @@ You don't need to know Python, or have it installed. One tool, [uv](https://docs
 
 4. **Check that it worked:** `geotiff-to-wavetable -h` prints the list of options.
 
-To upgrade later, run `uv tool upgrade geotiff-to-wavetable`. The [changelog](CHANGELOG.md) says what changed in each version.
+To upgrade later, run `uv tool upgrade geotiff-to-wavetable`. The [changelog](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/blob/main/CHANGELOG.md) says what changed in each version.
 
 If you already use [pipx](https://pipx.pypa.io/), `pipx install geotiff-to-wavetable` works too. To try changes that haven't been released yet, install straight from the repository:
 
@@ -54,7 +54,7 @@ uv tool install --force git+https://gitlab.com/colby.goettel/geotiff-to-wavetabl
 
 ## Usage
 
-For these examples, we'll use the GeoTIFF of the lower Colorado River that ships in `examples/`. For more geospatial data, check out [the sources below](#finding-geospatial-data).
+For these examples, we'll use the GeoTIFF of the lower Colorado River in [`examples/`](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/tree/main/examples) (in the repository, not the installed package). For more geospatial data, check out [the sources below](#finding-geospatial-data).
 
 The tool automatically:
 
