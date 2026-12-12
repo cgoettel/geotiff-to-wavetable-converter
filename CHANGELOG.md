@@ -4,6 +4,10 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+Nothing changes in how the command works or sounds: every wavetable comes out the same as 1.1.0's. This release fixes the links on the PyPI page and tidies the package for people who use it from Python.
+
 ### Changed
 
 - For anyone using the package from their own Python code: `is_band_in_band` and `write_wt_file` raise `ValueError` on bad input instead of ending the whole program, and `write_wt_file` no longer leaves an empty `.wt` behind when it refuses. The command's messages and exit codes are unchanged (#55).
@@ -156,3 +160,4 @@ Documentation cleanup for PyPI. (0.1.0, the first PyPI release, went out the sam
 [0.9.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v0.8.0...v0.9.0
 [1.0.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v0.9.0...v1.0.0
 [1.1.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v1.0.0...v1.1.0
+[1.2.0]: https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/compare/v1.1.0...v1.2.0
