@@ -56,10 +56,19 @@ for attempt in $(seq 1 40); do
     sleep 15
 done
 
-if ! installed=$(uvx --refresh --from "$PACKAGE" python -c 'import geotiff_to_wavetable as g; print(g.__version__)'); then
-    echo "uvx couldn't install geotiff-to-wavetable $VERSION (see above). Nothing was rendered." >&2
-    exit 1
-fi
+# Even once the index answers curl, uv can hit a stale cached copy of it for a few more minutes ("there is no
+# version of geotiff-to-wavetable==VERSION"), so keep retrying the install for up to ten more minutes.
+for attempt in $(seq 1 20); do
+    if installed=$(uvx --refresh --from "$PACKAGE" python -c 'import geotiff_to_wavetable as g; print(g.__version__)' 2>/dev/null); then
+        break
+    fi
+    if [[ $attempt -eq 20 ]]; then
+        uvx --refresh --from "$PACKAGE" python -c 'pass' >&2
+        echo "uvx couldn't install geotiff-to-wavetable $VERSION after ten minutes (see above). Nothing was rendered." >&2
+        exit 1
+    fi
+    sleep 30
+done
 if [[ "$installed" != "$VERSION" ]]; then
     echo "uvx installed geotiff-to-wavetable $installed, not $VERSION. Nothing was rendered." >&2
     exit 1
