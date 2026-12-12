@@ -6,6 +6,7 @@
 # No stored secret: PyPI trusts this project's GitLab CI via a trusted publisher
 # (pypi.org → geotiff-to-wavetable → Settings → Publishing), so the job trades
 # GitLab's short-lived identity token for a short-lived PyPI upload token.
+# gitlab_release then publishes the tag's GitLab release, with its CHANGELOG.md section as the notes.
 #
 # test: every merge request and every push to main runs the tests and the pre-commit hooks (ruff, mypy).
 # test_oldest_python runs the tests again on the oldest supported Python.
@@ -121,5 +122,18 @@ publish_to_pypi:
       EOF
       )
     - uv publish --token "$PYPI_API_TOKEN"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+# After PyPI has the version, publish a GitLab release for the tag, with that version's CHANGELOG.md section as its
+# notes, so the project page lists every version. A job of its own, so a failure here can be retried without
+# re-running the upload (PyPI never accepts a version twice).
+gitlab_release:
+  # The same image pin as the other jobs; it needs nothing but Python, so none of their system packages.
+  extends: .uv_python
+  before_script: []
+  needs: [publish_to_pypi]
+  script:
+    - uv run --no-project python scripts/gitlab-release "${CI_COMMIT_TAG#v}"
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

@@ -126,7 +126,7 @@ Release only when the package changes. A change outside `src/` (the examples, th
 
    `v*` tags are protected: only a Maintainer can push one, and once pushed it can't be moved or deleted, so git always matches what PyPI holds. A wrong tag is fixed with the next patch version, never by re-tagging.
 
-3. Watch the tag's pipeline, then confirm the release at <https://pypi.org/project/geotiff-to-wavetable/>.
+3. Watch the tag's pipeline, then confirm the release at <https://pypi.org/project/geotiff-to-wavetable/>. Its last job, `gitlab_release`, publishes the version's changelog section as a [GitLab release](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/releases) (`scripts/gitlab-release`).
 
 4. Render the Bitwig validation set from the released package and listen to it ([docs/manual-validation.md](docs/manual-validation.md#the-bitwig-validation-set)).
 
