@@ -59,7 +59,7 @@ test:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
     - uv run --extra test pytest -q
-    # The hooks themselves, not the locked ruff and mypy, so CI checks exactly what a local commit does.
+    # The hooks themselves, so CI checks exactly what a local commit does: mypy from uv.lock, ruff from the hook rev.
     - uv run --extra test pre-commit run --all-files --show-diff-on-failure
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
