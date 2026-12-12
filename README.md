@@ -1,5 +1,9 @@
 # GeoTIFF to wavetable converter
 
+[![Pipeline](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/badges/main/pipeline.svg)](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/pipelines?ref=main)
+[![PyPI](https://img.shields.io/pypi/v/geotiff-to-wavetable)](https://pypi.org/project/geotiff-to-wavetable/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 This is a utility to convert GeoTIFF files to wavetable files (`.wt`) for use in synthesizers.
 
 Despite the name, GeoTIFFs aren't the only way in: photos and scans (JPEG, PNG, WebP, and more) work too. Scan a poster, a wall, or a texture and play it. See [Images and scans](#images-and-scans). LiDAR point clouds (`.las`, `.laz`) work as well. See [LiDAR point clouds](#lidar-point-clouds).
@@ -227,4 +231,3 @@ Where to get elevation data, in the order to try them:
 Open items:
 
 - [Staff-engineer handover](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/35) (#35): a one-session exercise where an agent plays a staff engineer inheriting the repository. It interviews the owner for knowledge transfer, folds the answers into the docs, then proposes what it would do differently, discussed before anything is filed.
-- [README badges](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/36) (#36): pipeline, PyPI version, and MIT license badges at the top of this README.
