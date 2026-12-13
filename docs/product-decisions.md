@@ -23,6 +23,10 @@ Features that serve that use come first: likely candidates are perspective corre
 
 Since 1.0.0 (December 2026), the command is the public API in the semantic-versioning sense: removing or renaming a flag, changing a default, or changing how output files are named is a major version. 1.0.0 doesn't mean "finished"; under semantic versioning it means the public API is declared, where 0.x allowed anything to change at any time.
 
+## Supported Python versions
+
+The package claims only what CI tests: every Python version in `requires-python` and the classifiers gets its own test job, not just the oldest and newest (Colby, December 2026: "we need to test what we say it works on"). The oldest version is dropped when Python itself stops supporting it; `scripts/check-python-eol` says when, and Renovate sessions run it.
+
 ## Releases
 
 A release goes out only when the package changes. A change to anything outside `src/` (the examples, the docs, CI) waits for the next one, since PyPI users wouldn't get it anyway.
