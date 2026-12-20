@@ -4,6 +4,8 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 ## Agent-ready
 
+- [Contact sheet of the validation set after each render](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/60) (#60): draw every rendered table with `--preview`'s drawing, so a release's set can be scanned before listening.
+
 ## Me-present
 
 - [Personal wavetable set: places that matter, kept beside the validation set](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/56) (#56): Niʻihau with the seafloor, Kauaʻi, Mont Royal and Mile End, the San Tan and Superstition Mountains, downtown Phoenix LiDAR, Oro Valley, in `Personal/<place>/`.
