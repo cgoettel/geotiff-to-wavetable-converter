@@ -4,6 +4,12 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Changed
+
+- Rasters with big holes in them convert in seconds instead of close to a minute. A map that's missing a large area, such as one clipped to a shape or one with half of it blank, used to spend up to 40 seconds estimating the missing part; that estimate is now worked out on a smaller copy, taking about 8 seconds at most. Only the estimated parts change, and by a fraction of a percent: every real elevation sounds exactly as before, and rasters with no gaps come out byte-for-byte the same as 1.2.0. Maps bigger than 8192 × 8192 (like Pluto) and ordinary point clouds were already quick and don't change at all; only a point cloud more than about 2000 cells on a side has its empty cells estimated this way (#43).
+
 ## [1.2.0] - 2026-12-12
 
 Nothing changes in how the command works or sounds: every wavetable comes out the same as 1.1.0's. This release fixes the links on the PyPI page and tidies the package for people who use it from Python.

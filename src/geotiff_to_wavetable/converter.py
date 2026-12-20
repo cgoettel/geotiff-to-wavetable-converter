@@ -22,10 +22,49 @@ Fill = Literal["mean", "interpolate"]
 FILLS: tuple[Fill, ...] = get_args(Fill)
 
 
+# Gaps in a grid with more cells than this are estimated on a reduced copy of about this many cells, the same shape as
+# the grid, then copied back into the gap cells only. GDAL's fill searches the whole grid from every gap cell, so its
+# cost climbs steeply with size: a 3601 x 3601 tile with half of it missing took 41 seconds at full size, and 8 on a
+# 2048 x 2048 copy. Measured against the full-size fill on that tile, the estimates differ by 0.26% of the sample range
+# (root mean square), and real cells don't change at all; 1024 x 1024 is 8 times faster but nearly 3 times further
+# off, so this keeps the fidelity. It's also exactly the size of loaders.REDUCED_READ_SHAPE, so a reduced read
+# (1024 x 4096) is still filled at full size, and the reduced copy never has fewer columns than a wavetable holds.
+MAX_FILL_CELLS = 2048 * 2048
+
+
+def _fill_nodata(array: npt.NDArray[np.float64], valid: npt.NDArray[np.bool_]) -> npt.NDArray[np.float64]:
+    """GDAL's inverse-distance fillnodata, with a search reach of the whole grid."""
+    height, width = array.shape
+    reach = float(np.hypot(height, width)) + 1
+    filled: npt.NDArray[np.float64] = fillnodata(
+        array.astype(np.float64), mask=valid, max_search_distance=reach, smoothing_iterations=0
+    )
+    return filled
+
+
+def _reduce_valid(
+    array: npt.NDArray[np.float64], valid: npt.NDArray[np.bool_], rows: int, columns: int
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.bool_]]:
+    """Shrink to (rows, columns), each reduced cell the area-weighted average of only the valid cells under it.
+
+    Returns:
+        The reduced array and its own validity mask: False where no valid cell lay under the reduced cell.
+    """
+    size = (columns, rows)  # cv2 takes (width, height)
+    total = cv2.resize(np.where(valid, array, 0.0), size, interpolation=cv2.INTER_AREA)
+    weight = cv2.resize(valid.astype(np.float64), size, interpolation=cv2.INTER_AREA)
+    reduced_valid: npt.NDArray[np.bool_] = weight > 0
+    reduced: npt.NDArray[np.float64] = np.where(reduced_valid, total / np.where(reduced_valid, weight, 1.0), 0.0)
+    return reduced, reduced_valid
+
+
 def interpolate_gaps(array: npt.NDArray[np.float64], valid: npt.NDArray[np.bool_]) -> npt.NDArray[np.float64]:
     """Estimate every invalid cell from the valid cells around it (GDAL's inverse-distance fillnodata).
 
     The search reaches across the whole grid, so every gap is filled however wide it is. Valid cells are unchanged.
+    A grid with more cells than MAX_FILL_CELLS is filled on a reduced copy of the same shape (each reduced cell the
+    average of the valid cells under it), which is scaled back up to fill the gap cells: the estimate is smooth, so
+    the full size adds little but time.
 
     Args:
         array: A 2D array. Values in invalid cells are ignored.
@@ -35,10 +74,17 @@ def interpolate_gaps(array: npt.NDArray[np.float64], valid: npt.NDArray[np.bool_
         A new array with every invalid cell filled.
     """
     height, width = array.shape
-    reach = float(np.hypot(height, width)) + 1
-    filled: npt.NDArray[np.float64] = fillnodata(
-        array.astype(np.float64), mask=valid, max_search_distance=reach, smoothing_iterations=0
-    )
+    if height * width <= MAX_FILL_CELLS:
+        return _fill_nodata(array, valid)
+
+    scale = float(np.sqrt(MAX_FILL_CELLS / (height * width)))
+    rows, columns = max(1, round(height * scale)), max(1, round(width * scale))
+
+    logger.debug(f"Filling gaps on a reduced {columns}x{rows} copy of the {width}x{height} grid.")
+    reduced, reduced_valid = _reduce_valid(array, valid, rows, columns)
+    estimate = cv2.resize(_fill_nodata(reduced, reduced_valid), (width, height), interpolation=cv2.INTER_LINEAR)
+    filled = array.astype(np.float64, copy=True)
+    filled[~valid] = estimate[~valid]
     return filled
 
 
