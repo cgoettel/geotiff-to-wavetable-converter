@@ -4,11 +4,12 @@
 # Usage: scripts/render-validation-set VERSION [--with-nasa]
 #
 #   VERSION       the released version to render from, for example 1.2.0
-#   --with-nasa   also render the nasa-* tables, downloading the planetary maps (about 11 GB, the Moon alone 8.5 GB)
+#   --with-nasa   also render the Beyond Earth tables, downloading the planetary maps (about 11 GB, the Moon alone 8.5 GB)
 #                 into the cache on first use
 #
 # Environment:
-#   LIBRARY       where the tables go (default: ~/Documents/Bitwig Studio/Library)
+#   LIBRARY       the Bitwig library (default: ~/Documents/Bitwig Studio/Library); the tables go in its Validation
+#                 folder, one subfolder per place, which Bitwig's browser shows as the category
 #   CACHE         where the McKenzie crop and the NASA maps are kept (default: ~/.cache/geotiff-to-wavetable-validation)
 #
 # It waits until PyPI's package index serves VERSION, checks the installed package reports VERSION, and only then
@@ -32,6 +33,9 @@ mkdir -p "$LIBRARY" "$CACHE"
 # Absolute, since the script changes directory and Docker mounts need absolute paths.
 LIBRARY=$(cd "$LIBRARY" && pwd)
 CACHE=$(cd "$CACHE" && pwd)
+# Bitwig shows a table's folder as its category, and only about 16 characters of its name, so the place is the
+# folder and each name stays within 16 characters.
+OUT="$LIBRARY/Validation"
 cd "$REPO" || exit 1
 
 # --- 1. The version, before anything is written ---------------------------------------------------------------------
@@ -73,7 +77,7 @@ if [[ "$installed" != "$VERSION" ]]; then
     echo "uvx installed geotiff-to-wavetable $installed, not $VERSION. Nothing was rendered." >&2
     exit 1
 fi
-echo "Rendering from geotiff-to-wavetable $VERSION into $LIBRARY"
+echo "Rendering from geotiff-to-wavetable $VERSION into $OUT"
 
 # --- 2. Inputs that aren't committed ----------------------------------------------------------------------------------
 
@@ -130,63 +134,89 @@ PY
 # --- 3. Render ------------------------------------------------------------------------------------------------------
 
 failed=()
-render() { # render NAME INPUT [FLAGS...]: one command; NAME is the -o file name in the library
-    local name=$1 input=$2
+render() { # render TABLE INPUT [FLAGS...]: one command; TABLE is "Folder/Name.wt" under $OUT
+    local table=$1 input=$2
     shift 2
     if [[ ! -s "$input" ]]; then
-        echo "  ✗ $name: $input is missing" >&2
-        failed+=("$name")
+        echo "  ✗ $table: $input is missing" >&2
+        failed+=("$table")
         return
     fi
-    echo "  $name"
-    if ! uvx --from "$PACKAGE" geotiff-to-wavetable "$input" "$@" -o "$LIBRARY/$name"; then
-        failed+=("$name")
+    echo "  $table"
+    mkdir -p "$OUT/$(dirname "$table")"
+    if ! uvx --from "$PACKAGE" geotiff-to-wavetable "$input" "$@" -o "$OUT/$table"; then
+        failed+=("$table")
     fi
 }
 
-place() { # place NAME POINT_CLOUD ELEVATION_MODEL: every surface, the elevation model, and the non-default settings
-    render "$1.wt" "$2" --surface all
-    render "$1-geotiff.wt" "$3"
-    render "$1-d-clipped-75.wt" "$2" --surface clipped --clip-percentile 75
-    render "$1-e-capped-50.wt" "$2" --surface capped --cap-percentile 50
+SURFACES=(a-ground:Ground b-blended:Blended c-canopy:Canopy d-clipped:Clipped e-capped:Capped)
+
+place() { # place FOLDER POINT_CLOUD ELEVATION_MODEL: every surface, the elevation model, and the non-default settings
+    # --surface all names its files after the -o stem (all-a-ground.wt, ...), so it writes into a scratch folder and
+    # each surface moves to its readable name. That keeps --surface all itself under test.
+    local scratch
+    scratch=$(mktemp -d)
+    if [[ ! -s "$2" ]]; then
+        echo "  ✗ $1/surfaces: $2 is missing" >&2
+        failed+=("$1/surfaces")
+    else
+        echo "  $1/ (every surface)"
+        mkdir -p "$OUT/$1"
+        if uvx --from "$PACKAGE" geotiff-to-wavetable "$2" --surface all -o "$scratch/all.wt"; then
+            local pair
+            for pair in "${SURFACES[@]}"; do
+                if [[ -s "$scratch/all-${pair%%:*}.wt" ]]; then
+                    mv "$scratch/all-${pair%%:*}.wt" "$OUT/$1/${pair#*:}.wt"
+                else
+                    failed+=("$1/${pair#*:}.wt")
+                fi
+            done
+        else
+            failed+=("$1/surfaces")
+        fi
+    fi
+    rm -rf "$scratch"
+    render "$1/Elevation model.wt" "$3"
+    render "$1/Clipped 75%.wt" "$2" --surface clipped --clip-percentile 75
+    render "$1/Capped 50%.wt" "$2" --surface capped --cap-percentile 50
 }
 
 marker=$(mktemp)
 trap 'rm -f "$marker"' EXIT
-place river examples/lower-colorado-lcr-000002.laz examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif
-place portland examples/portland-downtown.laz examples/portland-downtown.tif
+place "Colorado River" examples/lower-colorado-lcr-000002.laz examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif
+place Portland examples/portland-downtown.laz examples/portland-downtown.tif
 if mckenzie_crop; then
-    place mckenzie "$CACHE/mckenzie.laz" "$CACHE/mckenzie.tif"
+    place "McKenzie River" "$CACHE/mckenzie.laz" "$CACHE/mckenzie.tif"
 else
     echo "  ✗ couldn't recreate the McKenzie crop (is Docker running?)" >&2
-    failed+=("mckenzie (crop)")
+    failed+=("McKenzie River (crop)")
 fi
 
 if $WITH_NASA; then
     nasa() { # nasa NAME URL FILE
-        if fetch "$2" "$3"; then render "nasa-$1.wt" "$CACHE/$3"; else failed+=("nasa-$1.wt (download)"); fi
+        if fetch "$2" "$3"; then render "Beyond Earth/$1.wt" "$CACHE/$3"; else failed+=("Beyond Earth/$1.wt (download)"); fi
     }
     MOSAIC=https://planetarymaps.usgs.gov/mosaic
-    nasa mars "$MOSAIC/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif" mars.tif
-    nasa venus "$MOSAIC/Venus_Magellan_Topography_Global_4641m_v02.tif" venus.tif
-    nasa mercury "$MOSAIC/Mercury_Messenger_USGS_DEM_Global_665m_v2.tif" mercury.tif
-    nasa pluto "$MOSAIC/Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif" pluto.tif
-    nasa moon "$MOSAIC/Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif" moon.tif
-    nasa black-marble \
+    nasa Mars "$MOSAIC/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif" mars.tif
+    nasa Venus "$MOSAIC/Venus_Magellan_Topography_Global_4641m_v02.tif" venus.tif
+    nasa Mercury "$MOSAIC/Mercury_Messenger_USGS_DEM_Global_665m_v2.tif" mercury.tif
+    nasa Pluto "$MOSAIC/Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif" pluto.tif
+    nasa Moon "$MOSAIC/Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif" moon.tif
+    nasa "Earth at night" \
         https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray_geo.tif \
         black-marble.tif
     # The Sun changes daily, so it's fetched fresh every run.
     rm -f "$CACHE/sun-193.jpg"
-    nasa sun-193 https://sdo.gsfc.nasa.gov/assets/img/latest/latest_4096_0193.jpg sun-193.jpg
+    nasa "Sun ultraviolet" https://sdo.gsfc.nasa.gov/assets/img/latest/latest_4096_0193.jpg sun-193.jpg
 fi
 
 # --- 4. Report ------------------------------------------------------------------------------------------------------
 
 echo
-echo "Tables in $LIBRARY written by this run (geotiff-to-wavetable $VERSION):"
+echo "Tables in $OUT written by this run (geotiff-to-wavetable $VERSION):"
 # -H: the Bitwig library is often a symlink (into Google Drive, on mac01), which find otherwise doesn't enter.
-find -H "$LIBRARY" -maxdepth 1 -name '*.wt' -newer "$marker" -exec stat -f '  %Sm  %N' -t '%Y-%m-%d %H:%M' {} + \
-    | sed "s|$LIBRARY/||" | sort -k3
+find -H "$OUT" -name '*.wt' -newer "$marker" -exec stat -f '  %Sm  %N' -t '%Y-%m-%d %H:%M' {} + \
+    | sed "s|$OUT/||" | sort -k3
 if [[ ${#failed[@]} -gt 0 ]]; then
     echo
     echo "FAILED (${#failed[@]}): ${failed[*]}" >&2
@@ -194,4 +224,4 @@ if [[ ${#failed[@]} -gt 0 ]]; then
     exit 1
 fi
 echo
-echo "All tables rendered from $VERSION. Listen in Bitwig: Polymer → Wavetable → My Library."
+echo "All tables rendered from $VERSION. Listen in Bitwig: Polymer → Wavetable → My Library, one category per place."

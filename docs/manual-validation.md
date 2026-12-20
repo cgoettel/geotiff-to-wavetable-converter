@@ -22,23 +22,25 @@ A byte difference from the committed example isn't automatically a regression, s
 
 ## The Bitwig validation set
 
-After every release, render a standing set of tables **from the released package itself** into `~/Documents/Bitwig Studio/Library/`, overwriting the previous set, and listen to them in Bitwig (Polymer → Wavetable → My Library). Filter the browser by place name (`river`, `portl`, `mck`) and click through.
+After every release, render a standing set of tables **from the released package itself** into `~/Documents/Bitwig Studio/Library/Validation/`, overwriting the previous set, and listen to them in Bitwig (Polymer → Wavetable → My Library). Each place is its own folder, which Bitwig's browser shows as a category (`Colorado River`, `Portland`, `McKenzie River`, `Beyond Earth`), so pick a category and click through.
 
-There are three places. Each gets every LiDAR surface (`<place>-a-ground.wt` through `<place>-e-capped.wt`) and a table from its matching elevation model (`<place>-geotiff.wt`):
+Bitwig shows only about 16 characters of a table's name and labels everything at the top of the library "Unknown", which is why the place is the folder and the names stay short. Everything else in the library (personal tables) lives outside `Validation/`, which the script never touches.
 
-| Place      | Point cloud                                    | Elevation model                                               |
-| ---------- | ---------------------------------------------- | ------------------------------------------------------------- |
-| `river`    | `examples/lower-colorado-lcr-000002.laz`       | `examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif` |
-| `portland` | `examples/portland-downtown.laz`               | `examples/portland-downtown.tif`                              |
-| `mckenzie` | Not committed; see [below](#the-mckenzie-crop) | Not committed; see [below](#the-mckenzie-crop)                |
+There are three places. Each gets every LiDAR surface (`Ground`, `Blended`, `Canopy`, `Clipped`, `Capped`) and a table from its matching elevation model (`Elevation model`):
 
-Then add tables that exercise any non-default setting, named to sort beside their default: `<place>-d-clipped-75.wt` (`--surface clipped --clip-percentile 75`) and `<place>-e-capped-50.wt` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it. Since 1.1.0 that includes seven `nasa-*` tables (Mars, Venus, Mercury, Pluto, the Moon, Earth at night, and the Sun), from the sources in the README's *Beyond Earth*; the script holds the list.
+| Folder           | Point cloud                                    | Elevation model                                               |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| `Colorado River` | `examples/lower-colorado-lcr-000002.laz`       | `examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif` |
+| `Portland`       | `examples/portland-downtown.laz`               | `examples/portland-downtown.tif`                              |
+| `McKenzie River` | Not committed; see [below](#the-mckenzie-crop) | Not committed; see [below](#the-mckenzie-crop)                |
+
+Then add tables that exercise any non-default setting, named to sort beside their default: `Clipped 75%` (`--surface clipped --clip-percentile 75`) and `Capped 50%` (`--surface capped --cap-percentile 50`). When a release adds a new mode or input type, add a table that exercises it, in a folder named for the place and with a name of 16 characters or fewer. Since 1.1.0 that includes seven tables in `Beyond Earth` (Mars, Venus, Mercury, Pluto, the Moon, Earth at night, and the Sun in extreme ultraviolet), from the sources in the README's *Beyond Earth*; the script holds the list.
 
 Render the whole set with one command, from the repository root:
 
 ```bash
 scripts/render-validation-set 1.2.0               # the three places: 24 tables
-scripts/render-validation-set 1.2.0 --with-nasa   # plus the 7 nasa-* tables (about 11 GB of maps, cached)
+scripts/render-validation-set 1.2.0 --with-nasa   # plus the 7 Beyond Earth tables (about 11 GB of maps, cached)
 ```
 
 It waits until PyPI's package index serves the version (right after a release, PyPI can list it minutes before `uvx` can install it, and every table then fails with a resolver error), checks the installed package reports that version, recreates the McKenzie crop if it isn't cached (Docker runs PDAL), renders every table, and ends by listing each file it wrote with its time. Any table that fails is named at the end and the script exits non-zero; a version PyPI doesn't have fails before anything is written. Set `LIBRARY` to render somewhere else, and `CACHE` to keep the crop and the maps somewhere other than `~/.cache/geotiff-to-wavetable-validation`.
