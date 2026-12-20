@@ -2,6 +2,8 @@
 
 import logging
 import wave
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import laspy
 import numpy as np
@@ -10,6 +12,9 @@ import rasterio
 import rasterio.plot
 
 from geotiff_to_wavetable.validators import validate_wave_size
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 # Set up logger
 logger = logging.getLogger(__name__)
@@ -167,3 +172,100 @@ def write_wav_file(
         f"Wrote {output_file}: {wave_count} frames x {wave_size} samples, "
         f"{wave_size * wave_count / sample_rate:.2f} s at {sample_rate} Hz."
     )
+
+
+# .wt header flags (Surge's WT file format): 0x04 set means 16-bit integer samples, clear means 32-bit floats. With
+# 16-bit samples, 0x08 set means they use the full range; clear, they peak at 2^14 (16384).
+WT_INT16_FLAG = 0x04
+WT_FULL_RANGE_FLAG = 0x08
+
+
+def read_wt_file(path: str | Path) -> npt.NDArray[np.float64]:
+    """Read a `.wt` wavetable, from this tool or any other that writes the format.
+
+    Args:
+        path: the `.wt` file
+
+    Returns:
+        A 2D array of shape (wave count, wave size), one row per frame, scaled to -1 to 1.
+
+    Raises:
+        ValueError: if the file isn't a `.wt` wavetable or is cut short.
+    """
+    raw = Path(path).read_bytes()
+    if len(raw) < 12 or raw[:4] != b"vawt":
+        raise ValueError(f"{path} isn't a .wt wavetable (it doesn't start with the format's signature).")
+    wave_size = int.from_bytes(raw[4:8], "little")
+    wave_count = int.from_bytes(raw[8:10], "little")
+    flags = int.from_bytes(raw[10:12], "little")
+    dtype: np.dtype[np.int16] | np.dtype[np.float32]
+    if flags & WT_INT16_FLAG:
+        dtype, scale = np.dtype("<i2"), 32768.0 if flags & WT_FULL_RANGE_FLAG else 16384.0
+    else:
+        dtype, scale = np.dtype("<f4"), 1.0
+    expected = wave_size * wave_count
+    samples = np.frombuffer(raw, dtype=dtype, count=min(expected, (len(raw) - 12) // dtype.itemsize), offset=12)
+    if wave_size == 0 or wave_count == 0 or samples.size < expected:
+        raise ValueError(f"{path} is cut short: its header promises {wave_count} frames of {wave_size} samples.")
+    logger.debug(f"Read {path}: {wave_count} frames x {wave_size} samples, {dtype.name}, flags={flags:#x}.")
+    table: npt.NDArray[np.float64] = samples.reshape(wave_count, wave_size).astype(np.float64) / scale
+    return table
+
+
+# How the preview looks: like Bitwig's wavetable browser (and the Unknown Pleasures cover), one white line per frame
+# on near-black, each further frame shifted up and to the right, nearer frames hiding the ones behind.
+PREVIEW_BACKGROUND = "#161616"
+PREVIEW_LINES = 48  # frames drawn; more turns the picture into a solid mass
+PREVIEW_POINTS = 512  # samples drawn per frame
+
+
+def preview_figure(table: npt.NDArray[np.float64], title: str) -> "Figure":
+    """Draw a wavetable as stacked frames in an oblique 3D view.
+
+    Args:
+        table: one row per frame, scaled to -1 to 1 (as `read_wt_file` returns).
+        title: shown above the drawing and as the window's title.
+
+    Returns:
+        The matplotlib figure, not yet shown.
+    """
+    import matplotlib.pyplot as plt  # Imported here: only previews need it, and it's slow to load.
+
+    count, size = table.shape
+    frames = np.linspace(0, count - 1, min(PREVIEW_LINES, count)).round().astype(int)
+    x = np.linspace(0, 0.9, min(size, PREVIEW_POINTS))
+    columns = np.linspace(0, size - 1, x.size).round().astype(int)
+    figure, axes = plt.subplots(figsize=(6, 4.5), facecolor=PREVIEW_BACKGROUND)
+    axes.set_facecolor(PREVIEW_BACKGROUND)
+    # Back frames first, each filled with the background so it hides what's behind it (the painter's algorithm).
+    for depth, frame in reversed(list(enumerate(frames))):
+        t = depth / max(len(frames) - 1, 1)
+        dx, dy = 0.55 * t, 0.9 * t
+        y = table[frame, columns] * 0.35 + dy
+        axes.fill_between(x + dx, dy - 0.4, y, color=PREVIEW_BACKGROUND, lw=0, zorder=-2 * depth)
+        axes.plot(x + dx, y, color="white", lw=0.7, alpha=0.35 + 0.65 * (1 - t), zorder=-2 * depth + 1)
+    axes.plot([0, 0.9, 1.45, 0.55, 0], [-0.4, -0.4, 0.5, 0.5, -0.4], color="#555", lw=0.8, zorder=-1000)
+    axes.set_xlim(-0.05, 1.5)
+    axes.set_ylim(-0.5, 1.35)
+    axes.axis("off")
+    axes.set_title(f"{title}\n{count} frames of {size} samples", color="white", fontsize=12)
+    figure.tight_layout()
+    manager = figure.canvas.manager
+    if manager is not None:
+        manager.set_window_title(title)
+    logger.debug(f"Drew a preview of {title}: {len(frames)} of {count} frames, {x.size} of {size} samples each.")
+    return figure
+
+
+def show_previews(tables: list[tuple[str, npt.NDArray[np.float64]]]) -> None:
+    """Open one window per wavetable and wait until they're closed. Nothing is written to disk.
+
+    Args:
+        tables: (title, table) pairs, each table one row per frame, scaled to -1 to 1.
+    """
+    import matplotlib.pyplot as plt
+
+    for title, table in tables:
+        preview_figure(table, title)
+    logger.info(f"Showing {len(tables)} preview window(s); close them to finish.")
+    plt.show()

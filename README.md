@@ -138,6 +138,20 @@ geotiff-to-wavetable examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif
 
 This opens a plot showing your elevation data. It's a helpful first step to make sure Python can read your file and that it contains the terrain you expect. If it doesn't look right, make sure to check how many bands there are (`-i`) and then view the other bands.
 
+**Preview the wavetable** after converting:
+
+```bash
+geotiff-to-wavetable examples/USGS_OPR_AZ_2021LowerColoradoTB_C23_LCR_000002.tif --preview
+```
+
+This converts as usual, then opens a window showing the wavetable the way Bitwig's wavetable browser draws it: one line per frame, stacked back into the distance. Where `-v` shows the data going in, `--preview` shows the table that comes out, after resizing and gap filling, so it's the shape you'll hear. Nothing extra is saved; close the window when you're done.
+
+To look at a wavetable you already have, from this tool or any other, give it the `.wt` file:
+
+```bash
+geotiff-to-wavetable examples/lower-colorado.wt --preview
+```
+
 **See what it's doing:**
 
 ```bash
@@ -210,6 +224,8 @@ Then, in Bitwig:
 - This will bring up the Wavetables selector. On the left, click "My Library" and you should see your wavetable there.
 
 You can also drag your wavetable file into the wavetable part of the oscillator.
+
+Two things about how Bitwig's browser shows your library: it uses each file's folder as its category (files at the top of the library show as "Unknown"), and it shows only about the first 16 characters of a name. So a folder per place with short names inside, like `Kauai/Hanalei.wt` and `Kauai/Waimea Canyon.wt`, reads much better than one long name per file.
 
 ### Hardware samplers (M8, MPC, OP-1, etc.)
 

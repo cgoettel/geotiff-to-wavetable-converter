@@ -223,6 +223,74 @@ def test_visualize_shows_plot_and_writes_nothing(tmp_path: Path, monkeypatch: py
     assert not list(tmp_path.glob("*.wt"))
 
 
+def record_previews(monkeypatch: pytest.MonkeyPatch) -> list[list[tuple[str, npt.NDArray[np.float64]]]]:
+    """Replace the preview window with a recorder of what it would have shown."""
+    shown: list[list[tuple[str, npt.NDArray[np.float64]]]] = []
+    monkeypatch.setattr("geotiff_to_wavetable.cli.show_previews", shown.append)
+    return shown
+
+
+def test_preview_shows_exactly_the_table_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    shown = record_previews(monkeypatch)
+
+    run_cli(monkeypatch, tmp_path, str(source), "-o", "out.wt", "--preview")
+
+    written = read_wt(tmp_path / "out.wt")
+    assert len(shown) == 1
+    [(title, table)] = shown[0]
+    assert title == "out"
+    np.testing.assert_array_equal(table.ravel() * 32768, written.samples)
+
+
+def test_preview_of_a_wt_file_shows_it_and_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    run_cli(monkeypatch, tmp_path, str(source), "-o", "table.wt")
+    before = sorted(p.name for p in tmp_path.iterdir())
+    shown = record_previews(monkeypatch)
+
+    run_cli(monkeypatch, tmp_path, "table.wt", "--preview")
+
+    assert len(shown) == 1
+    assert shown[0][0][0] == "table"
+    assert shown[0][0][1].shape == (8, 16)
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_a_wt_file_without_preview_says_how_to_see_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    run_cli(monkeypatch, tmp_path, str(source), "-o", "table.wt")
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_cli(monkeypatch, tmp_path, "table.wt")
+
+    assert exc_info.value.code == "ERROR: table.wt is already a wavetable. Add --preview to see it."
+
+
+def test_conversion_options_on_a_wt_file_are_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = write_geotiff(tmp_path / "terrain.tif", gradient(8, 16))
+    run_cli(monkeypatch, tmp_path, str(source), "-o", "table.wt")
+    record_previews(monkeypatch)
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_cli(monkeypatch, tmp_path, "table.wt", "--preview", "-f", "wav", "-o", "table.wav")
+
+    assert exc_info.value.code == (
+        "ERROR: table.wt is already a wavetable, so only --preview applies to it, not -o, -f."
+    )
+
+
+def test_preview_of_a_damaged_wt_file_is_one_sentence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "broken.wt").write_bytes(b"not a wavetable")
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_cli(monkeypatch, tmp_path, "broken.wt", "--preview")
+
+    assert (
+        exc_info.value.code == "ERROR: broken.wt isn't a .wt wavetable (it doesn't start with the format's signature)."
+    )
+
+
 @pytest.mark.parametrize(
     ("band_count", "requested", "message"),
     [
