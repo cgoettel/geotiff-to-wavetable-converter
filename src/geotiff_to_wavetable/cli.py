@@ -18,6 +18,8 @@ from geotiff_to_wavetable.converter import FILLS, array_to_wavetable
 from geotiff_to_wavetable.io_utils import (
     display_info,
     display_point_cloud_info,
+    read_wt_file,
+    show_previews,
     visualize,
     write_wav_file,
     write_wt_file,
@@ -296,6 +298,16 @@ def main() -> None:
     )
 
     parser.add_argument(
+        "--preview",
+        action="store_true",
+        help=(
+            "Also show each wavetable in a window, drawn the way Bitwig's wavetable browser shows it: one line per "
+            "frame, stacked back into the distance. Nothing extra is saved. Give a .wt file instead of a raster to "
+            "preview it without converting anything, including tables from other tools."
+        ),
+    )
+
+    parser.add_argument(
         "--surface",
         choices=(*SURFACES, "all"),
         default=None,
@@ -399,9 +411,48 @@ def open_input(input_file: str) -> None:
         raise FriendlyError(f"Can't read {input_file}: {hint.format(name=path.name, stem=path.stem)}.")
 
 
+def preview_existing(args: argparse.Namespace) -> None:
+    """--preview on a .wt file: show it, convert nothing."""
+    if not args.preview:
+        raise FriendlyError(f"{args.input_file} is already a wavetable. Add --preview to see it.")
+    # Only --preview (and the logging flags) apply to a wavetable; say so instead of silently ignoring the rest.
+    ignored = [
+        flag
+        for flag, given in (
+            ("-o", args.output_file is not None),
+            ("-f", args.format != ("wt",)),
+            ("-w", args.wave_size is not None),
+            ("-b", args.band is not None),
+            ("-c", args.columns),
+            ("-i", args.info),
+            ("-v", args.visualize),
+            ("--surface", args.surface is not None),
+            ("--clip-percentile", args.clip_percentile is not None),
+            ("--cap-percentile", args.cap_percentile is not None),
+            ("--fill", args.fill != "interpolate"),
+        )
+        if given
+    ]
+    if ignored:
+        raise FriendlyError(
+            f"{args.input_file} is already a wavetable, so only --preview applies to it, not {', '.join(ignored)}."
+        )
+    try:
+        table = read_wt_file(args.input_file)
+    except ValueError as error:
+        raise FriendlyError(str(error)) from error
+    except OSError as error:
+        raise FriendlyError(f"Can't read {args.input_file}: {error.strerror or error}.") from error
+    logger.info(f"Previewing {args.input_file} without converting it.")
+    show_previews([(Path(args.input_file).stem, table)])
+
+
 def run(args: argparse.Namespace) -> None:
     """Convert the input as the parsed arguments ask, raising FriendlyError for problems the user can fix."""
     open_input(args.input_file)
+    if Path(args.input_file).suffix.lower() == ".wt":
+        preview_existing(args)
+        return
 
     # Read the input once, handling the options that stop before converting (-i, -v). argparse handles -h on its own.
     try:
@@ -418,6 +469,7 @@ def run(args: argparse.Namespace) -> None:
     outputs = output_paths(args.input_file, args.output_file, args.format)
     writers: dict[str, Callable[[str, list[bytes], int, int], None]] = {"wt": write_wt_file, "wav": write_wav_file}
     written = 0
+    previews: list[tuple[str, npt.NDArray[np.float64]]] = []
     for label, array, nodata in tables:
         paths = {fmt: labeled(path, label) for fmt, path in outputs.items()}
         logger.info(f"Writing {', '.join(paths.values())}.")
@@ -450,8 +502,15 @@ def run(args: argparse.Namespace) -> None:
             except ValueError as error:
                 raise FriendlyError(str(error)) from error
         written += 1
+        if args.preview:
+            # The same samples that were just written, so the picture is exactly the table on disk.
+            frames = np.frombuffer(b"".join(samples), dtype="<i2").reshape(wave_count, wave_size) / 32768.0
+            previews.append((Path(next(iter(paths.values()))).stem, frames))
     if written == 0:
         sys.exit("ERROR: None of the surfaces could be converted; see the warnings above.")
+    # --preview: every table at once, after all are written, so closing the windows is the only thing left to do.
+    if previews:
+        show_previews(previews)
 
 
 if __name__ == "__main__":

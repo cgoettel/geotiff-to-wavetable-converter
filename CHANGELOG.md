@@ -4,6 +4,12 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-20
+
+### Added
+
+- **See a wavetable before you load it.** `--preview` opens a window showing the table the way Bitwig's wavetable browser draws it, one line per frame stacked back into the distance, so you can spot a flat stretch or one spike hogging the range before you listen. Give it a `.wt` file instead of a map to look at a table you already have, even one made with another tool. Nothing extra is saved (#59).
+
 ## [1.3.0] - 2026-12-20
 
 ### Changed
