@@ -46,7 +46,9 @@ Written December 12, 2026, after reading every settled decision in [product-deci
 
 ### Fill gaps at the size the wavetable needs, not the size of the source
 
-`converter.py:38` gives GDAL's gap filling a search reach of the whole grid, at full resolution. A coastal SRTM tile (3601 × 3601, half ocean) takes 41 seconds to fill on this MacBook, measured with a synthetic tile, and the README sends people to SRTM first. 1.1.0's reduced read only starts above 8192 × 8192 (`loaders.py:53`), so ordinary tiles still pay it. The wavetable keeps at most 512 × 4096 samples, so filling 13 million cells to throw most of them away is waste.
+`converter.py:38` gives GDAL's gap filling a search reach of the whole grid, at full resolution. A 3601 × 3601 tile with half of it nodata takes 41 seconds to fill on this MacBook. 1.1.0's reduced read only starts above 8192 × 8192 (`loaders.py:53`), so smaller rasters with big gaps still pay it. The wavetable keeps at most 512 × 4096 samples, so filling 13 million cells to throw most of them away is waste.
+
+*Correction, December 20, 2026:* this first said a coastal SRTM tile is that slow. It isn't: the 41 seconds came from a synthetic tile with its west half marked nodata. NASA's SRTM and the USGS's 3DEP both store the ocean as an elevation (0 m or below), so N36W122 has no gaps and converts in under half a second. The slow case is a raster clipped to a shape, or otherwise missing a large area. Shipped in 1.3.0 (#43).
 
 - **Change:** when a raster has gaps, reduce it to the working size first (averaging only real data, as 1.1.0's reduced read does), then fill.
 - **Effort:** medium: gappy inputs come out slightly different, so it needs a listening check against the current release.

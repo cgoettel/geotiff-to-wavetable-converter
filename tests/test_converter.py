@@ -11,15 +11,19 @@ array_to_wavetable public API contract.
 import logging
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 
+from geotiff_to_wavetable import converter
 from geotiff_to_wavetable.converter import (
+    MAX_FILL_CELLS,
     Fill,
     _clean_nodata,
     _normalize_to_int16,
     array_to_wavetable,
     calculate_height,
     calculate_width,
+    interpolate_gaps,
     shift_bit_length,
 )
 
@@ -242,6 +246,47 @@ def test_clean_nodata_interpolate_fills_nan_and_wide_gaps() -> None:
     cleaned, _ = _clean_nodata(bands, nodata_value=np.nan, fill="interpolate")
 
     np.testing.assert_array_equal(cleaned, np.full((20, 20), 5.0))
+
+
+@pytest.fixture
+def fill_shapes(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, ...]]:
+    """Record the shape of every grid handed to GDAL's fill."""
+    shapes: list[tuple[int, ...]] = []
+    real_fill = converter._fill_nodata
+
+    def recording_fill(array: npt.NDArray[np.float64], valid: npt.NDArray[np.bool_]) -> npt.NDArray[np.float64]:
+        shapes.append(array.shape)
+        return real_fill(array, valid)
+
+    monkeypatch.setattr(converter, "_fill_nodata", recording_fill)
+    return shapes
+
+
+def test_interpolate_gaps_fills_a_big_grid_on_a_reduced_copy(fill_shapes: list[tuple[int, ...]]) -> None:
+    """Over MAX_FILL_CELLS, GDAL fills a reduced copy of the same shape; gaps follow the terrain, real cells stay."""
+    rows, columns = 4000, 2000  # 8 million cells: reduced by a factor of sqrt(2) on each side
+    ramp = np.tile(np.arange(rows, dtype=np.float64)[:, None], (1, columns))  # rises 1 per row
+    valid = np.ones(ramp.shape, dtype=bool)
+    valid[1000:1100, :] = False  # a 100-row gap across the whole width
+    gapped = np.where(valid, ramp, np.nan)
+
+    filled = interpolate_gaps(gapped, valid)
+
+    assert fill_shapes == [(2896, 1448)]
+    assert 2896 * 1448 <= MAX_FILL_CELLS
+    np.testing.assert_array_equal(filled[valid], ramp[valid])
+    np.testing.assert_allclose(filled[~valid], ramp[~valid], atol=2.0)
+
+
+def test_interpolate_gaps_fills_a_reduced_read_at_full_size(fill_shapes: list[tuple[int, ...]]) -> None:
+    """A reduced read (1024 x 4096, as big as the wavetable can use) is at the cap, so it fills at full size."""
+    array = np.zeros((1024, 4096))
+    valid = np.ones(array.shape, dtype=bool)
+    valid[500, 2000] = False
+
+    interpolate_gaps(array, valid)
+
+    assert fill_shapes == [(1024, 4096)]
 
 
 def test_clean_nodata_rejects_an_unknown_fill() -> None:
