@@ -4,7 +4,7 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 ## Agent-ready
 
-- [Contact sheet of the validation set after each render](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/60) (#60): draw every rendered table with `--preview`'s drawing, so a release's set can be scanned before listening.
+Nothing right now.
 
 ## Me-present
 

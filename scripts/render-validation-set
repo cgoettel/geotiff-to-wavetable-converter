@@ -15,9 +15,9 @@
 # It waits until PyPI's package index serves VERSION, checks the installed package reports VERSION, and only then
 # writes anything. Every table's command is checked; any that fail are listed at the end and the script exits 1.
 # Last, it installs VERSION as the geotiff-to-wavetable command on the PATH (uv tool), so the command at hand is always
-# the latest release.
+# the latest release. Then it draws a contact sheet of every table it wrote (the cache's contact-sheet.png) and opens it.
 # The McKenzie crop (not committed) is recreated in the cache when it's missing, which needs Docker for PDAL.
-# macOS only: the final report uses BSD stat.
+# macOS only: the final report uses BSD stat, and the contact sheet opens with open.
 set -uo pipefail
 
 usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -226,6 +226,69 @@ echo "Tables in $OUT written by this run (geotiff-to-wavetable $VERSION):"
 # -H: the Bitwig library is often a symlink (into Google Drive, on mac01), which find otherwise doesn't enter.
 find -H "$OUT" -name '*.wt' -newer "$marker" -exec stat -f '  %Sm  %N' -t '%Y-%m-%d %H:%M' {} + \
     | sed "s|$OUT/||" | sort -k3
+
+# --- 6. Contact sheet -------------------------------------------------------------------------------------------------
+# Every table this run wrote, drawn with the release's own preview, one row per place, so a flat stretch or one spike
+# taking the range stands out before listening. It's one file in the cache, overwritten each run, so nothing lands in
+# the Bitwig library and nothing is left to clean up.
+SHEET="$CACHE/contact-sheet.png"
+tables=()
+while IFS= read -r -d '' table; do tables+=("$table"); done \
+    < <(find -H "$OUT" -name '*.wt' -newer "$marker" -print0 | sort -z)
+if [[ ${#tables[@]} -eq 0 ]]; then
+    echo "  ✗ no tables to draw a contact sheet of" >&2
+    failed+=("contact sheet")
+elif MPLBACKEND=Agg uvx --from "$PACKAGE" python - "$VERSION" "$OUT" "$SHEET" "${tables[@]}" <<'PY'; then
+import sys
+from itertools import groupby
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from geotiff_to_wavetable import preview_figure, read_wt_file
+from geotiff_to_wavetable.io_utils import PREVIEW_BACKGROUND
+
+version, out, sheet, *paths = sys.argv[1:]
+places = [
+    (folder, list(group))
+    for folder, group in groupby((Path(p) for p in paths), key=lambda p: str(p.parent.relative_to(out)))
+]
+columns = max(len(group) for _, group in places)
+
+
+def drawing(path: Path) -> np.ndarray:
+    """One table's preview, drawn off screen into pixels."""
+    figure = preview_figure(read_wt_file(path), path.stem)
+    figure.set_dpi(100)
+    figure.canvas.draw()
+    pixels = np.asarray(figure.canvas.buffer_rgba()).copy()
+    plt.close(figure)
+    return pixels
+
+
+figure, grid = plt.subplots(
+    len(places), columns, figsize=(3 * columns, 2.6 * len(places)), facecolor=PREVIEW_BACKGROUND, squeeze=False
+)
+for row, (folder, group) in zip(grid, places):
+    for axes in row:
+        axes.axis("off")
+    for axes, path in zip(row, group):
+        axes.imshow(drawing(path))
+    row[0].text(-0.08, 0.5, folder, transform=row[0].transAxes, rotation=90, ha="right", va="center",
+                color="white", fontsize=14)
+figure.suptitle(f"Validation set, geotiff-to-wavetable {version}", color="white", fontsize=16)
+figure.tight_layout()
+figure.savefig(sheet, dpi=150, facecolor=PREVIEW_BACKGROUND)
+print(f"Drew {len(paths)} tables in {len(places)} places.")
+PY
+    echo "Contact sheet: $SHEET"
+    open "$SHEET" 2>/dev/null || true
+else
+    echo "  ✗ couldn't draw the contact sheet" >&2
+    failed+=("contact sheet")
+fi
+
 if [[ ${#failed[@]} -gt 0 ]]; then
     echo
     echo "FAILED (${#failed[@]}): ${failed[*]}" >&2
