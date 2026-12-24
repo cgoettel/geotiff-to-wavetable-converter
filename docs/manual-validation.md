@@ -45,6 +45,8 @@ scripts/render-validation-set 1.2.0 --with-nasa   # plus the 7 Beyond Earth tabl
 
 It waits until PyPI's package index serves the version (right after a release, PyPI can list it minutes before `uvx` can install it, and every table then fails with a resolver error), checks the installed package reports that version, recreates the McKenzie crop if it isn't cached (Docker runs PDAL), renders every table, and ends by listing each file it wrote with its time. Any table that fails is named at the end and the script exits non-zero; a version PyPI doesn't have fails before anything is written. Set `LIBRARY` to render somewhere else, and `CACHE` to keep the crop and the maps somewhere other than `~/.cache/geotiff-to-wavetable-validation`.
 
+Last, it draws a contact sheet of every table it wrote, one row per place, with the release's own `--preview` drawing, and opens it. Scan it before listening: a flat stretch, one spike taking the whole range, or a table that changed shape since the last release stands out at a glance. It's `contact-sheet.png` in the cache, overwritten each run, so nothing lands in the Bitwig library.
+
 ### The McKenzie crop
 
 A 250 m square of forested slope just south of Blue River, Oregon, centered on 44.1318, -122.3291, with 312 m of relief: 1,734,369 points (281,525 ground, 1,442,511 unclassified, 10,333 noise), about 11 MB. It's the forested-mountainside case that `clipped` and `capped` were built for (#32). It isn't in `examples/`, which already holds 21 MB of point clouds, so `scripts/render-validation-set` recreates it when it's missing, like this:
