@@ -8,7 +8,6 @@ Open work, by readiness. Each entry is an issue; closing one removes it here. Sh
 
 ## Me-present
 
-- [Personal wavetable set: places that matter, kept beside the validation set](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/56) (#56): Niʻihau with the seafloor, Kauaʻi, Mont Royal and Mile End, the San Tan and Superstition Mountains, downtown Phoenix LiDAR, Oro Valley, in `Personal/<place>/`.
 - [Read grids from CSV files](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/57) (#57): backlog; decide orientation, headers, and missing values first. Pulsars (#58) need it.
 - [Pulsars: a Beyond Earth table from a pulse stack](https://gitlab.com/colby.goettel/geotiff-to-wavetable-converter/-/work_items/58) (#58): backlog; find a pulse stack with clear provenance, then it reads through #57.
 

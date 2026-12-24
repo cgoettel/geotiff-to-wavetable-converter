@@ -8,6 +8,7 @@ A command that turns elevation data (GeoTIFFs, LAS/LAZ point clouds, NASA planet
 - `tests/`: unit tests per module, plus `test_integration.py`, which drives the whole command against synthetic inputs.
 - `docs/product-decisions.md`: who it's for, versioning, releases, maintenance. Settled; read it before proposing anything that touches them.
 - `docs/manual-validation.md`: the Bitwig validation set, rendered and listened to after every release.
+- `docs/places.md`: the runbook for wavetables of a real place (sources, `scripts/crop-place`, crop advice), and the sources of Colby's personal set.
 - `CONTRIBUTING.md`: setup, CI, releasing, and the accounts-and-secrets inventory.
 - Open work: `ROADMAP.md`. Shipped work: `CHANGELOG.md`.
 
