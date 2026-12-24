@@ -53,28 +53,29 @@ Run it with `docker run --rm -v "$PWD":/data docker.io/pdal/pdal:latest pdal pip
 - **The sea takes the range.** The terrain tiles include the seafloor, and a few kilometers of ocean depth leaves an island's land nearly silent. Crop tight to the island, and if the corners still reach deep water, add `--floor -200` (or wherever the shelf ends) so everything deeper sits at the floor.
 - **Real coastal SRTM and 3DEP tiles store the ocean as 0 m**, not as missing data, so a coastline crop from those has a flat sea at sea level.
 - **30 m is too coarse for a city or a small hill.** A neighborhood at 30 m is a smooth slope. At 1 m, a surface model (`-dsm`) shows the street grid, the rooftops, and the trees.
+- **Deliver one LiDAR surface, not all five.** `--surface all` is for comparing surfaces while building the tool, not a set to hand over. For a city, `clipped` has kept the buildings' square edges with the most character; for bare terrain, `ground`.
 - **Wide is fine for mountains.** A whole range at 30 m makes a big, busy table; one ridge makes a calmer one. Both are worth keeping.
 
 ## The personal set
 
 Colby's own places, kept in `~/Documents/Bitwig Studio/Library/Personal/` beside the validation set and never touched by `scripts/render-validation-set` (#56). Rendered with 1.4.0. To rebuild one, crop it with the bounds and options below, then convert it into its folder.
 
-| Folder    | Table              | West, south, east, north           | Source and options                                                                                                                   |
-| --------- | ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `Hawaiʻi` | `Nā Pali`          | −159.68, 22.12, −159.55, 22.23     | Terrain tiles                                                                                                                        |
-| `Hawaiʻi` | `Waimea Canyon`    | −159.70, 22.00, −159.62, 22.15     | Terrain tiles                                                                                                                        |
-| `Hawaiʻi` | `Hanalei`          | −159.53, 22.13, −159.45, 22.23     | Terrain tiles                                                                                                                        |
-| `Hawaiʻi` | `Waiʻaleʻale`      | −159.55, 22.03, −159.45, 22.12     | Terrain tiles                                                                                                                        |
-| `Hawaiʻi` | `Niʻihau`          | −160.27, 21.75, −160.03, 22.05     | Terrain tiles                                                                                                                        |
-| `Hawaiʻi` | `Niʻihau shelf`    | −160.27, 21.75, −160.03, 22.05     | Terrain tiles, `--floor -200`                                                                                                        |
-| `Hawaiʻi` | `Lehua`            | −160.125, 21.995, −160.075, 22.035 | Terrain tiles                                                                                                                        |
-| `Arizona` | `San Tan`          | −111.72, 33.08, −111.52, 33.22     | Terrain tiles                                                                                                                        |
-| `Arizona` | `Superstition`     | −111.50, 33.38, −111.36, 33.50     | Terrain tiles (the mountain front)                                                                                                   |
-| `Arizona` | `Superstitions`    | −111.50, 33.35, −111.10, 33.60     | Terrain tiles (the wilderness)                                                                                                       |
-| `Arizona` | `Phoenix ground`…  | 400 m square at 33.4484, −112.0740 | USGS LiDAR `AZ_MaricopaPinal_1_2020`, the PDAL recipe above; `--surface all`, renamed `Phoenix ground`, `Phoenix blended`, and so on |
-| `Québec`  | `Mont Royal`       | −73.605, 45.495, −73.575, 45.515   | HRDEM `QC-600023_52_CMM_2023-1m-dtm.tif`                                                                                             |
-| `Québec`  | `Mont Royal trees` | −73.605, 45.495, −73.575, 45.515   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                                                                             |
-| `Québec`  | `Mile End`         | −73.607, 45.519, −73.588, 45.530   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                                                                             |
-| `Québec`  | `Plateau`          | −73.590, 45.517, −73.570, 45.532   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                                                                             |
+| Folder    | Table              | West, south, east, north           | Source and options                                                               |
+| --------- | ------------------ | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `Hawaiʻi` | `Nā Pali`          | −159.68, 22.12, −159.55, 22.23     | Terrain tiles                                                                    |
+| `Hawaiʻi` | `Waimea Canyon`    | −159.70, 22.00, −159.62, 22.15     | Terrain tiles                                                                    |
+| `Hawaiʻi` | `Hanalei`          | −159.53, 22.13, −159.45, 22.23     | Terrain tiles                                                                    |
+| `Hawaiʻi` | `Waiʻaleʻale`      | −159.55, 22.03, −159.45, 22.12     | Terrain tiles                                                                    |
+| `Hawaiʻi` | `Niʻihau`          | −160.27, 21.75, −160.03, 22.05     | Terrain tiles                                                                    |
+| `Hawaiʻi` | `Niʻihau shelf`    | −160.27, 21.75, −160.03, 22.05     | Terrain tiles, `--floor -200`                                                    |
+| `Hawaiʻi` | `Lehua`            | −160.125, 21.995, −160.075, 22.035 | Terrain tiles                                                                    |
+| `Arizona` | `San Tan`          | −111.72, 33.08, −111.52, 33.22     | Terrain tiles                                                                    |
+| `Arizona` | `Superstition`     | −111.50, 33.38, −111.36, 33.50     | Terrain tiles (the mountain front)                                               |
+| `Arizona` | `Superstitions`    | −111.50, 33.35, −111.10, 33.60     | Terrain tiles (the wilderness)                                                   |
+| `Arizona` | `Phoenix`          | 400 m square at 33.4484, −112.0740 | USGS LiDAR `AZ_MaricopaPinal_1_2020`, the PDAL recipe above; `--surface clipped` |
+| `Québec`  | `Mont Royal`       | −73.605, 45.495, −73.575, 45.515   | HRDEM `QC-600023_52_CMM_2023-1m-dtm.tif`                                         |
+| `Québec`  | `Mont Royal trees` | −73.605, 45.495, −73.575, 45.515   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                         |
+| `Québec`  | `Mile End`         | −73.607, 45.519, −73.588, 45.530   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                         |
+| `Québec`  | `Plateau`          | −73.590, 45.517, −73.570, 45.532   | HRDEM `QC-600023_52_CMM_2023-1m-dsm.tif`                                         |
 
 The HRDEM files are at `https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/` followed by the file name.
