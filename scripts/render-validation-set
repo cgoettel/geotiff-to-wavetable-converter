@@ -14,6 +14,8 @@
 #
 # It waits until PyPI's package index serves VERSION, checks the installed package reports VERSION, and only then
 # writes anything. Every table's command is checked; any that fail are listed at the end and the script exits 1.
+# Last, it installs VERSION as the geotiff-to-wavetable command on the PATH (uv tool), so the command at hand is always
+# the latest release.
 # The McKenzie crop (not committed) is recreated in the cache when it's missing, which needs Docker for PDAL.
 # macOS only: the final report uses BSD stat.
 set -uo pipefail
@@ -210,7 +212,14 @@ if $WITH_NASA; then
     nasa "Sun ultraviolet" https://sdo.gsfc.nasa.gov/assets/img/latest/latest_4096_0193.jpg sun-193.jpg
 fi
 
-# --- 4. Report ------------------------------------------------------------------------------------------------------
+# --- 4. The installed command -----------------------------------------------------------------------------------------
+# Keep the geotiff-to-wavetable on the PATH at the release just rendered.
+if ! uv tool install --quiet --force "$PACKAGE"; then
+    echo "  ✗ couldn't install $PACKAGE as a uv tool" >&2
+    failed+=("uv tool install")
+fi
+
+# --- 5. Report ------------------------------------------------------------------------------------------------------
 
 echo
 echo "Tables in $OUT written by this run (geotiff-to-wavetable $VERSION):"
@@ -224,4 +233,5 @@ if [[ ${#failed[@]} -gt 0 ]]; then
     exit 1
 fi
 echo
+echo "geotiff-to-wavetable $VERSION is installed as the command on your PATH."
 echo "All tables rendered from $VERSION. Listen in Bitwig: Polymer → Wavetable → My Library, one category per place."

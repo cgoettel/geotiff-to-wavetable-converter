@@ -24,7 +24,7 @@ A byte difference from the committed example isn't automatically a regression, s
 
 After every release, render a standing set of tables **from the released package itself** into `~/Documents/Bitwig Studio/Library/Validation/`, overwriting the previous set, and listen to them in Bitwig (Polymer → Wavetable → My Library). Each place is its own folder, which Bitwig's browser shows as a category (`Colorado River`, `Portland`, `McKenzie River`, `Beyond Earth`), so pick a category and click through.
 
-Bitwig shows only about 16 characters of a table's name and labels everything at the top of the library "Unknown", which is why the place is the folder and the names stay short. Everything else in the library (personal tables) lives outside `Validation/`, which the script never touches.
+Bitwig shows only about 16 characters of a table's name and labels everything at the top of the library "Unknown", which is why the place is the folder and the names stay short. Everything else in the library (personal tables) lives outside `Validation/`, which the script never touches; [docs/places.md](places.md) is the runbook for those. After rendering, the script installs the release as the `geotiff-to-wavetable` command on the PATH.
 
 There are three places. Each gets every LiDAR surface (`Ground`, `Blended`, `Canopy`, `Clipped`, `Capped`) and a table from its matching elevation model (`Elevation model`):
 
